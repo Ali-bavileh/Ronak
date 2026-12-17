@@ -1,0 +1,130 @@
+package ir.bavileh.ronak;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.util.Base64;
+
+public class RonakService extends Service {
+    public static final String ACTION_UPDATE = "ir.bavileh.ronak.UPDATE";
+    public static final String ACTION_EVENT = "ir.bavileh.ronak.EVENT";
+    private static final String CH = "ronak_playback";
+    private static final int ID = 4411;
+    private MediaSession session;
+    private PowerManager.WakeLock wl;
+    private String title = "", artist = "";
+    private boolean playing = false;
+    private Bitmap cover;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(CH, "پخش موسیقی", NotificationManager.IMPORTANCE_LOW);
+            ch.setShowBadge(false);
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(ch);
+        }
+        session = new MediaSession(this, "Ronak");
+        session.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { send("play"); }
+            @Override public void onPause() { send("pause"); }
+            @Override public void onSkipToNext() { send("next"); }
+            @Override public void onSkipToPrevious() { send("prev"); }
+        });
+        session.setActive(true);
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ronak:play");
+    }
+
+    private void send(String a) {
+        Intent i = new Intent(ACTION_EVENT);
+        i.setPackage(getPackageName());
+        i.putExtra("a", a);
+        sendBroadcast(i);
+    }
+
+    private PendingIntent act(String a, int req) {
+        Intent i = new Intent(this, RonakService.class);
+        i.setAction("ir.bavileh.ronak.CMD");
+        i.putExtra("cmd", a);
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return PendingIntent.getService(this, req, i, fl);
+    }
+
+    private Notification build() {
+        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        PendingIntent content = PendingIntent.getActivity(this, 0, open, fl);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+        b.setSmallIcon(android.R.drawable.ic_media_play)
+         .setContentTitle(title.isEmpty() ? "روناک" : title)
+         .setContentText(artist)
+         .setContentIntent(content)
+         .setOngoing(playing)
+         .setVisibility(Notification.VISIBILITY_PUBLIC)
+         .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous, "قبلی", act("prev", 1)).build())
+         .addAction(new Notification.Action.Builder(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "توقف" : "پخش", act(playing ? "pause" : "play", 2)).build())
+         .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "بعدی", act("next", 3)).build())
+         .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
+        if (cover != null) b.setLargeIcon(cover);
+        return b.build();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null) {
+            if ("ir.bavileh.ronak.CMD".equals(intent.getAction())) {
+                String c = intent.getStringExtra("cmd");
+                if (c != null) send(c);
+                return START_NOT_STICKY;
+            }
+            if (ACTION_UPDATE.equals(intent.getAction())) {
+                title = intent.getStringExtra("title");
+                artist = intent.getStringExtra("artist");
+                playing = intent.getBooleanExtra("playing", false);
+                String cv = intent.getStringExtra("cover");
+                cover = null;
+                if (cv != null && cv.length() > 20) {
+                    try {
+                        int k = cv.indexOf(',');
+                        byte[] d = Base64.decode(k >= 0 ? cv.substring(k + 1) : cv, Base64.DEFAULT);
+                        cover = BitmapFactory.decodeByteArray(d, 0, d.length);
+                    } catch (Exception e) {}
+                }
+                session.setPlaybackState(new PlaybackState.Builder()
+                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+                    .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                    .build());
+                if (playing && !wl.isHeld()) wl.acquire();
+                if (!playing && wl.isHeld()) wl.release();
+                Notification n = build();
+                if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                else startForeground(ID, n);
+                if (!playing) stopForeground(false);
+                ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, n);
+            }
+        }
+        return START_NOT_STICKY;
+    }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override
+    public void onDestroy() {
+        try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception e) {}
+        try { session.release(); } catch (Exception e) {}
+        super.onDestroy();
+    }
+}
