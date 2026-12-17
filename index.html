@@ -426,6 +426,21 @@ body[data-theme=light] .tg i{background:#c3c7d0;box-shadow:inset 0 0 0 1px #0000
 body[data-theme=light] .tg.on i{background:var(--accent)}
 #ep-f input[type=range],#ep-t input[type=range]{width:calc(100% - 20px);margin:0 10px}
 .sheet:not(.open){box-shadow:none!important;visibility:hidden;transition:transform .3s,visibility 0s .3s}.sheet.open{visibility:visible;transition:transform .3s}
+
+/* v5.6 */
+.tabs button.on,.btn,#scGo{color:var(--onacc,#000)!important}
+.sheet h3{position:sticky;top:-18px;margin:-18px -18px 8px;padding:18px 18px 10px;background:var(--bg2);z-index:3}
+body[data-theme=light] #full{--bg:#0b0b0e;--bg2:#17171b;--card:#222228;--tx:#f2f2f5;--mut:#a4a4b0;--accent:var(--accP,#e07b00);--onacc:var(--onaccP,#101014);background:#0b0b0e;color:#f2f2f5}
+body[data-theme=light] #full .pb,body[data-theme=light] #full .ctl .pb{color:#f2f2f5!important}
+body[data-theme=light] #full button{color:inherit}
+body[data-theme=light] nav#nav{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid #0000001a}
+body[data-theme=light][data-nav=pill] nav#nav{background:color-mix(in srgb,#fff 95%,transparent);border:1px solid #00000014}
+#ep-t.on,#ep-f.on{margin-top:auto;padding-bottom:12px}
+body:not([data-theme=light]) input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--p,0%),#454550 var(--p,0%))}
+body:not([data-theme=light]) input[type=range]::-moz-range-track{background:#454550}
+body:not([data-theme=light]) #eqBands input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#ffffff30 var(--s,50%),var(--accent) var(--s,50%),var(--accent) var(--e,50%),#ffffff30 var(--e,50%))}
+body:not([data-theme=light]) .tg i{background:#5a5a66}
+body:not([data-theme=light]) .tg.on i{background:var(--accent)}
 </style>
 </head>
 <body data-theme="graphite">
@@ -588,29 +603,8 @@ body[data-theme=light] .tg.on i{background:var(--accent)}
     <button id="mrOut"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2v-8H5v-1a7 7 0 0 1 14 0v1h-2v8h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg></span>خروجی صدا</button>
   </div></div>
 
-  <div class="sheet" id="shHelp"><h3>ℹ️ راهنمای صفحه اصلی <button class="ib" data-close>✕</button></h3>
-    <div class="hint" style="font-size:13.5px;line-height:2.1">
-      <b>دکمه‌های کنترل پخش:</b><br>
-      🔈 &nbsp; تنظیم صدا<br>
-      ⏮ &nbsp; آهنگ قبلی<br>
-      ⏪ &nbsp; ۱۰ ثانیه عقب<br>
-      ▶ / ⏸ &nbsp; پخش / توقف<br>
-      ⏩ &nbsp; ۱۰ ثانیه جلو<br>
-      ⏭ &nbsp; آهنگ بعدی<br>
-      🎚 &nbsp; اکولایزر ۱۰ باندی<br><br>
-      <b>دکمه‌های بالای کنترل‌ها:</b><br>
-      ♡ &nbsp; افزودن به علاقه‌مندی<br>
-      ⓘ &nbsp; اطلاعات آهنگ<br>
-      ⏭︎ &nbsp; آهنگ بعدی<br>
-      ⋯ &nbsp; گزینه‌های بیشتر<br>
-      🔀 &nbsp; پخش تصادفی<br>
-      🔁 &nbsp; تکرار (خاموش / همه / تک آهنگ)<br><br>
-      <b>نکات:</b><br>
-      • روی ویژوالایزر بزن تا مدلش عوض بشه<br>
-      • بعد از مدت تنظیم‌شده بدون لمس → ویژوالایزر تمام‌صفحه<br>
-      • برای افزودن آهنگ از منو (⋮) استفاده کن<br><br>
-      روناک • نسخه‌ی ۵
-    </div>
+  <div class="sheet" id="shHelp"><h3><span>راهنمای صفحه پخش</span> <button class="ib" data-close>✕</button></h3>
+    <div class="hint" id="helpBody" style="font-size:13.5px;line-height:2.1"></div>
   </div>
 
     <div class="sheet" id="shTrk"><h3><span id="trkTt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;margin-left:10px;font-size:15px"></span><button class="ib" data-close>✕</button></h3><div class="mlist" id="trkList"></div></div>
@@ -936,26 +930,36 @@ function makeIR(sec){const len=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(2
 function initAudio(){
   if(ready)return;
   try{
-    ac=new (window.AudioContext||window.webkitAudioContext)();
+    try{ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'})}catch(e){ac=new (window.AudioContext||window.webkitAudioContext)()}
     src=ac.createMediaElementSource(audio);
     preN=ac.createGain();
     filters=FREQ.map((f,i)=>{const n=ac.createBiquadFilter();n.type=i===0?'lowshelf':i===9?'highshelf':'peaking';n.frequency.value=f;n.Q.value=1.1;return n});
     bassN=ac.createBiquadFilter();bassN.type='lowshelf';bassN.frequency.value=100;
     trebN=ac.createBiquadFilter();trebN.type='highshelf';trebN.frequency.value=8000;
     monoN=ac.createGain();panN=ac.createStereoPanner();
-    dryN=ac.createGain();wetN=ac.createGain();convN=ac.createConvolver();mixN=ac.createGain();limN=ac.createWaveShaper();limN.curve=softCurve();limN.oversample='2x';
+    dryN=ac.createGain();wetN=ac.createGain();convN=ac.createConvolver();mixN=ac.createGain();limN=ac.createWaveShaper();limN.curve=softCurve();limN.oversample='none';
     convN.buffer=makeIR(REVSZ[eq.size]||1.8);
     fadeN=ac.createGain();an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.82;
     let n=src;[preN,...filters,bassN,trebN,monoN,panN].forEach(x=>{n.connect(x);n=x});
     n.connect(dryN);dryN.connect(mixN);convN.connect(wetN);wetN.connect(mixN);
-    mixN.connect(limN);limN.connect(fadeN);sleepN=ac.createGain();fadeN.connect(sleepN);volN=ac.createGain();volN.gain.value=vol;sleepN.connect(volN);volN.connect(an);audio.volume=1;an.connect(ac.destination);
+    chainG=ac.createGain();dirG=ac.createGain();chainG.gain.value=0;dirG.gain.value=1;
+    mixN.connect(limN);limN.connect(chainG);chainG.connect(fadeN);src.connect(dirG);dirG.connect(fadeN);sleepN=ac.createGain();fadeN.connect(sleepN);volN=ac.createGain();volN.gain.value=vol;sleepN.connect(volN);volN.connect(an);audio.volume=1;an.connect(ac.destination);
     ready=true;applyEq();
   }catch(e){toast('اکولایزر در این مرورگر فعال نشد')}
+}
+let chainG,dirG,chainOn=null,routeT=0;
+function setRoute(want){
+  if(!ready||want===chainOn)return;chainOn=want;clearTimeout(routeT);
+  const t=ac.currentTime,sm=(p,v)=>{try{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.015)}catch(e){p.value=v}};
+  if(want){try{src.connect(preN)}catch(e){}sm(chainG.gain,1);sm(dirG.gain,0)}
+  else{sm(chainG.gain,0);sm(dirG.gain,1);routeT=setTimeout(()=>{if(!chainOn){try{src.disconnect(preN)}catch(e){}}},200)}
 }
 function applyEq(){
   store.set('eq',eq);
   if(!ready)return;
   const on=eq.on!==false;
+  const neutral=!on||(eq.g.every(v=>!v)&&!eq.pre&&!eq.bass&&!eq.treb&&!eq.mono&&!(eq.pan||0)&&!(eq.rev||0));
+  setRoute(!neutral);
   const sm=(p,v)=>{try{p.cancelScheduledValues(ac.currentTime);p.setTargetAtTime(v,ac.currentTime,.04)}catch(e){p.value=v}};
   filters.forEach((f,i)=>sm(f.gain,on?eq.g[i]:0));
   const hd=on&&eq.auto!==false?Math.max(0,...eq.g,eq.bass,eq.treb)*.9+(eq.rev>0?1.5:0):0;sm(preN.gain,on?Math.pow(10,(eq.pre-hd)/20):1);sm(bassN.gain,on?eq.bass:0);sm(trebN.gain,on?eq.treb:0);
@@ -1113,6 +1117,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
 }
 async function listOutputs(){
   const box=$('#outList');if(!box)return;
+  if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){box.innerHTML='<div class="hint">صدا از خروجی فعلی گوشی پخش می‌شه (اسپیکر، هدفون یا بلوتوث). فهرست دستگاه‌ها و انتخاب‌شون تو به‌روزرسانی بعدی اضافه می‌شه.</div>';return}
   const can=(window.AudioContext&&'setSinkId' in AudioContext.prototype)||('setSinkId' in HTMLMediaElement.prototype);
   if(!can){box.innerHTML='<div class="hint">این مرورگر انتخاب خروجی رو پشتیبانی نمی‌کنه. توی اپ اندروید (بلوتوث، ایرپاد، اسپیکر) کامل کار می‌کنه.</div>';return}
   try{
@@ -1147,8 +1152,8 @@ function coverColor(url,only){
   };im.src=url;
 }
 function accLum(v){let r=255,g=255,b=255;v=(v||'').trim();if(v[0]==='#'){const h=v.length===4?v.replace(/./g,(c,i)=>i?c+c:c):v;r=parseInt(h.slice(1,3),16);g=parseInt(h.slice(3,5),16);b=parseInt(h.slice(5,7),16)}else{const m=v.match(/\d+/g);if(m){r=+m[0];g=+m[1];b=+m[2]}}return .299*r+.587*g+.114*b}
-function accSet(c){if(document.body.dataset.theme==='light'&&accLum(c)>175)c='#2b2b32';document.body.style.setProperty('--accent',c)}
-function resetAccent(){if(settings.accent)accSet(settings.accent);else document.body.style.removeProperty('--accent');fixOn()}
+function accSet(c){const o=c;if(document.body.dataset.theme==='light'&&accLum(c)>175)c='#2b2b32';document.body.style.setProperty('--accent',c);document.body.style.setProperty('--accP',o);document.body.style.setProperty('--onaccP',accLum(o)>150?'#101014':'#ffffff')}
+function resetAccent(){if(settings.accent)accSet(settings.accent);else{document.body.style.removeProperty('--accent');document.body.style.removeProperty('--accP');document.body.style.removeProperty('--onaccP')}fixOn()}
 function openPlayer(){
   if(qi<0){toast('اول یه آهنگ پخش کن');return}
   closeSettings();closeEq();lastTouch=Date.now();$('#full').classList.add('open');$('#app').classList.add('pl');startViz();markNav();
@@ -1826,6 +1831,38 @@ if(!settings.v||settings.v<52){settings.theme='graphite';settings.bg='cover';set
 applyTheme();initIcons();applyNav();render();applyView();updOut();applyVz();
 tip('lib',['lib','nav'],1000);
 
+
+(function(){
+  const ic=h=>'<span style="display:inline-flex;gap:2px;justify-content:center;align-items:center;width:44px;vertical-align:middle;color:var(--tx)">'+h+'</span>';
+  const sv=d=>svg(d,20);
+  const eqI=$('#bEq')?$('#bEq').innerHTML:'';
+  const row=(h,t)=>ic(h)+' &nbsp; '+t+'<br>';
+  $('#helpBody').innerHTML=
+   '<b>ردیف کنترل پخش (پایین):</b><br>'+
+   row(ICO_TIMER,'تایمر خواب')+
+   row(sv('M6 6h2v12H6zm3.5 6l8.5 6V6z'),'آهنگ قبلی')+
+   row(sv('M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z'),'۱۰ ثانیه عقب')+
+   row(ICO_PLAY_SM+ICO_PAUSE_SM,'پخش / توقف')+
+   row(sv('M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z'),'۱۰ ثانیه جلو')+
+   row(sv('M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z'),'آهنگ بعدی')+
+   row(eqI,'اکولایزر ۱۰ باندی')+'<br>'+
+   '<b>ردیف بالای کنترل‌ها:</b><br>'+
+   row(I.heart,'علاقه‌مندی (قرمز می‌شه)')+
+   row(I.info,'اطلاعات آهنگ')+
+   row(I.more,'منوی کامل آهنگ: لیست پخش، تگ، سرعت، اشتراک، خروجی صدا و حذف')+
+   row(I.shuf,'پخش تصادفی')+
+   row(I.rep,'تکرار: خاموش / همه / تک آهنگ')+'<br>'+
+   '<b>ویژوالایزر:</b><br>'+
+   '• با لمس خالیِ ویژوالایزر مدلش عوض می‌شه، مگر قفل باشه.<br>'+
+   '• حالت‌ها: بدون ویژوالایزر، کنار کاور، پس‌زمینه‌ی محو و تمام‌صفحه. دکمه‌ی کنار اسم مدل، حالت را عوض می‌کنه.<br>'+
+   '• تو حالت تمام‌صفحه، کشیدن به چپ و راست مدل را عوض می‌کنه و لمس ساده کنترل‌ها را برمی‌گردونه.<br>'+
+   '• بعد از چند ثانیه بدون لمس، کنترل‌ها محو می‌شن.<br><br>'+
+   '<b>نکات:</b><br>'+
+   '• نگه داشتن انگشت روی هر آهنگ یا زدن ⋯ کنارش، منوی آهنگ را باز می‌کنه.<br>'+
+   '• افزودن آهنگ و اسکن از منوی ☰ پایین صفحه است.<br>'+
+   '• نوار پایین با تنظیمات: صف، پخش، کتابخانه، جستجو و منو.<br><br>'+
+   'روناک • نسخه‌ی ۵.۶';
+})();
 </script>
 <script>setTimeout(function(){var e=document.getElementById("splash");if(e){e.classList.add("out");setTimeout(function(){e.remove()},600)}},1400)</script>
 <script>(function(){var M={vzIco:"حالت نمایش",vzName:"مدل ویژوالایزر",vzLock:"حالت تغییر مدل",fClose:"بستن پخش‌کننده",aFav:"علاقه‌مندی",aInfo:"اطلاعات آهنگ",aMore:"منوی آهنگ",bShuf:"پخش تصادفی",bRep:"تکرار",bVol:"تایمر خواب",bPrev:"آهنگ قبلی",bBack:"۱۰ ثانیه عقب",bPlay:"پخش و توقف",bFwd:"۱۰ ثانیه جلو",bNext:"آهنگ بعدی",bEq:"اکولایزر",seek:"نوار پیشرفت"};
