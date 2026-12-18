@@ -339,6 +339,7 @@ button.row{width:100%;text-align:right}
 #vzChip button{height:26px;display:flex;align-items:center;padding:0 7px;color:inherit;font-size:11.5px}
 #vzIco{padding-left:4px!important;padding-right:10px!important}#vzLock{width:auto!important;border-radius:0!important;padding:0 10px 0 8px!important}
 #vzPop{position:absolute;z-index:12;top:calc(env(safe-area-inset-top) + 116px);left:50%;transform:translateX(-50%) scale(.96);width:min(78vw,300px);background:#222226;border-radius:20px;padding:8px 6px;opacity:0;pointer-events:none;transition:.15s;box-shadow:0 14px 40px #000a}
+#vzPop.nm{width:min(62vw,230px);max-height:244px;overflow-y:auto;padding:6px}#vzPop.nm>button{padding:9px 12px;font-size:14px}
 #vzPop.on{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
 #vzPop>button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:14px;color:#ececef;font-size:14.5px;text-align:right}
 #vzPop>button:active{background:#ffffff14}#vzPop .pi{display:flex;color:#ececef}#vzPop .pn{flex:1}#vzPop .ck{color:var(--accent)}
@@ -1112,23 +1113,23 @@ function openPop(kind,ev){
   if(ev)ev.stopPropagation();const p=$('#vzPop');
   if(p.dataset.k===kind&&p.classList.contains('on')){closePop();return}
   let it=[];
-  if(kind==='mode'){const m=settings.vzMode||'lock';
-    it=[['lock','بستن',ICM.lock,m==='lock'],['song','تغییر با آهنگ',ICM.song,m==='song'],['time','مدت زمان',ICM.time,m==='time'],['shuf','مخلوط کردن',ICSH,!!settings.vzShuf]];
-    p.innerHTML=it.map(([k,n,ic,on])=>`<button data-k="${k}"><span class="pi">${ic}</span><span class="pn">${n}</span>${on?chk:''}</button>`).join('')+(m==='time'?`<div class="chips pchips">${[10,30,60].map(v=>`<button data-sec="${v}" class="${(settings.vzSec||30)===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`:'');
-    $$('#vzPop [data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.k;if(k==='shuf')settings.vzShuf=!settings.vzShuf;else{settings.vzMode=k;vzLast=Date.now()}saveSet();drawChip();openPopRe('mode')});
-    $$('#vzPop [data-sec]').forEach(b=>b.onclick=e=>{e.stopPropagation();settings.vzSec=+b.dataset.sec;saveSet();openPopRe('mode')});
+  if(kind==='mode'){
+    p.innerHTML=VMODES.map((n,i)=>`<button data-n="${i}"><span class="pn">${n}</span>${settings.viz===i?chk:''}</button>`).join('');
+    $$('#vzPop [data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();settings.viz=+b.dataset.n;vzLast=Date.now();saveSet();drawChip();closePop()});
   }else{
     const v=settings.view,bi='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/></svg>';
     it=[['cover','بدون ویژوالایزر'],['both','کنار کاور'],['ghost','پس‌زمینه‌ی محو'],['bgviz','تمام‌صفحه']];
     p.innerHTML=it.map(([k,n])=>`<button data-v="${k}"><span class="pi">${bi}</span><span class="pn">${n}</span>${v===k?chk:''}</button>`).join('')+`<div class="psep"></div><button data-v="set"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span><span class="pn">تنظیمات</span></button>`;
     $$('#vzPop [data-v]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.v;closePop();if(k==='set'){openVzSheet();return}settings.view=k;saveSet();applyView();setImm(false);lastTouch=Date.now()});
   }
-  p.dataset.k=kind;p.classList.add('on');
+  p.classList.toggle('nm',kind==='mode');p.dataset.k=kind;p.classList.add('on');
+  if(kind==='mode'){const c=p.querySelector('.pn');const cur=p.querySelector('[data-n="'+settings.viz+'"]');if(cur)p.scrollTop=Math.max(0,cur.offsetTop-p.clientHeight/2+20)}
 }
 function openPopRe(k){const p=$('#vzPop');p.classList.remove('on');p.dataset.k='';openPop(k)}
 function closePop(){const p=$('#vzPop');p.classList.remove('on');p.dataset.k=''}
 $('#vzIco').onclick=e=>openPop('disp',e);
-$('#vzName').onclick=e=>openPop('mode',e);$('#vzLock').onclick=e=>openPop('mode',e);
+$('#vzName').onclick=e=>openPop('mode',e);
+$('#vzLock').onclick=e=>{e.stopPropagation();closePop();const m=settings.vzMode||'lock';if(m==='lock'){settings.vzMode=settings.vzPrev||'song'}else{settings.vzPrev=m;settings.vzMode='lock'}vzLast=Date.now();saveSet();drawChip();toast(settings.vzMode==='lock'?'قفل بسته: مدل ثابت می‌مونه':'قفل باز: مدل خودکار عوض می‌شه')};
 document.addEventListener('click',e=>{if(!e.target.closest('#vzPop')&&!e.target.closest('#tour'))closePop()});
 // auto change per song
 const _pi=playIndex;playIndex=function(i){const r=_pi(i);if(settings.vzMode==='song')vzAuto();return r};
@@ -1217,8 +1218,8 @@ $$('#nav button').forEach(b=>b.onclick=()=>{
 function setNavH(){if(settings.nav==='pill'){document.documentElement.style.removeProperty('--navh');return}document.documentElement.style.setProperty('--navh',$('#nav').offsetHeight+'px')}
 addEventListener('resize',()=>{setNavH();try{markNav()}catch(e){}});
 /* ---------- visualizer ---------- */
-const VMAP=[0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28];
-const VMODES=['میله‌ای','موج','دایره‌ای','آینه‌ای','ذرات','اقیانوس','آتش','تونل','خط نئونی','ستاره‌ها','ضربان','ماتریس LED','گل‌برگ','مارپیچ','عقربه‌ای (VU)','نقطه‌ای','اسکوپ','شش‌ضلعی','انعکاسی','موج‌های دایره‌ای','شبکه‌ی پین','تونل شش‌ضلعی','خطوط موج آسمانی','کمان‌های لیزری','حلقه‌ی گوی‌ها','شبکه‌ی خط‌های ریز','رعد و برق','لکه‌های محو'];
+const VMAP=[0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30];
+const VMODES=['میله‌ای','موج','دایره‌ای','آینه‌ای','ذرات','اقیانوس','آتش','تونل','خط نئونی','ستاره‌ها','ضربان','ماتریس LED','گل‌برگ','مارپیچ','عقربه‌ای (VU)','نقطه‌ای','اسکوپ','شش‌ضلعی','انعکاسی','موج‌های دایره‌ای','شبکه‌ی پین','تونل شش‌ضلعی','خطوط موج آسمانی','کمان‌های لیزری','حلقه‌ی گوی‌ها','شبکه‌ی خط‌های ریز','رعد و برق','لکه‌های محو','کف نئونی','حلقه‌های شناور'];
 const cv=$('#viz'),cx=cv.getContext('2d');let raf=0;
 let vzCover=null,vzSm=[];
 (function(){try{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'lineWidth');
@@ -1371,12 +1372,27 @@ function drawViz(){
     cx.globalAlpha=.6;cx.beginPath();cx.arc(mx,my,mn*.05*(1+bass*2),0,6.283);cx.fill();cx.globalAlpha=1;
   }
 
-  else if(m===21){ // pin grid: ripples from centre
-    const L=settings.vzLite?.6:1,cols=Math.round(17*L),rows=Math.round(cols*h/w),cw=w/cols,rh=h/rows;
-    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=(c+.5)*cw,y=(r+.5)*rh,d=Math.hypot(x-mx,y-my)/Math.hypot(mx,my);
-      const v=bins[Math.min(N-1,Math.floor(d*(N-1)))],wv=(Math.sin(d*9-tick*.12)*.5+.5)*lvl;
-      const sz=1.5+(v*.8+wv*.5)*Math.min(cw,rh)*.55;cx.globalAlpha=.3+v*.7;cx.beginPath();cx.arc(x,y-v*rh*.8,sz,0,6.283);cx.fill()}
+  else if(m===21){ // 3D pin grid: perspective dots, bars rise from moving sound sources, ripples, "YOU" at bottom
+    const L=settings.vzLite,cols=L?16:24,rows=L?22:32,t=tick;
+    const hi=(a,b)=>{let x=0;for(let q=a;q<b;q++)x+=bins[q];return x/(b-a)};
+    const src=[{x:Math.sin(t*.011)*.55+.15,z:.42+Math.sin(t*.007)*.12,a:Math.min(1,bass*2+.25)},
+               {x:Math.cos(t*.009)*.7,z:.62+Math.cos(t*.013)*.15,a:Math.min(1,hi(6,16)*2+.1)},
+               {x:Math.sin(t*.015+2)*.8,z:.25+Math.sin(t*.01)*.1,a:Math.min(1,hi(18,40)*2)}];
+    const barCol=settings.vzCol==='rainbow'?hsl2hex(rbHue(2),30,86):'#e4e9f0';
+    for(let r=rows-1;r>=0;r--){const z=r/(rows-1),p=1/(1+z*2.2),y0=h*.14+h*.68*p;
+      for(let c=0;c<cols;c++){const xw=(c/(cols-1))*2-1,sx=mx+xw*mx*1.12*p;
+        let ht=0;for(const s0 of src){const dx=xw-s0.x,dz=(z-s0.z)*1.6,d2=dx*dx+dz*dz,d=Math.sqrt(d2);ht+=s0.a*(Math.exp(-d2*34)*1+.2*Math.max(0,Math.cos(d*20-t*.16))*Math.exp(-d*3.2))}
+        ht=Math.min(1.3,ht);const rad=.9+p*1.7;
+        cx.globalAlpha=.35+p*.5;cx.fillStyle=A;cx.beginPath();cx.arc(sx,y0,rad,0,6.283);cx.fill();
+        if(ht>.06){const bh=ht*h*.45*p,bw=1.4+p*3.2;cx.globalAlpha=.55+.4*Math.min(1,ht);cx.fillStyle=barCol;cx.fillRect(sx-bw/2,y0-bh,bw,bh);cx.globalAlpha=1;cx.fillStyle='#fff';cx.fillRect(sx-bw/2,y0-bh,bw,Math.max(1,bw*.5))}}}
     cx.globalAlpha=1;
+    // YOU icon (headphones + head)
+    const ix=mx,iy=h*.8,u=Math.min(w,h)*.04;cx.save();cx.strokeStyle=A;cx.fillStyle=A;cx.lineWidth=2;cx.globalAlpha=.95;
+    cx.beginPath();cx.arc(ix,iy,u*1.1,Math.PI*1.12,Math.PI*1.88);cx.stroke();
+    cx.beginPath();cx.roundRect(ix-u*1.55,iy-u*.35,u*.55,u*1.1,u*.2);cx.stroke();cx.beginPath();cx.roundRect(ix+u,iy-u*.35,u*.55,u*1.1,u*.2);cx.stroke();
+    cx.beginPath();cx.arc(ix,iy+u*.35,u*.95,.1*Math.PI,.9*Math.PI);cx.stroke();
+    cx.font='700 '+Math.round(u*.95)+'px sans-serif';cx.textAlign='center';cx.globalAlpha=.9;cx.fillText('YOU',ix,iy+u*2.4);cx.restore();
+    cx.fillStyle=cx.strokeStyle=grad;
   }
   else if(m===22){ // hex tunnel
     const n=settings.vzLite?9:14,sp=(tick*.006*(1+bass*2))%1;cx.lineWidth=1.5;
@@ -1422,6 +1438,35 @@ function drawViz(){
     const n=settings.vzLite?4:6;for(let k=0;k<n;k++){const t=tick*.004*(k+1)*.5+k*2,x=mx+Math.cos(t*1.3+k)*w*.32,y=my+Math.sin(t*.9+k*1.7)*h*.3,r=mn*(.22+bins[(k*7)%N]*.3);
       let col=settings.vzCol==='rainbow'?hsl2hex(rbHue(k),85,58):A;if(!/^#[0-9a-f]{6}$/i.test(col))col='#ff9500';const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col+'cc');g.addColorStop(1,col+'00');cx.globalAlpha=.75;cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()}
     cx.globalAlpha=1;
+  }
+
+  else if(m===29){ // neon floor: perspective ellipses, halos, falling streaks
+    if(!window._nf)window._nf=[];const NF=window._nf,cap=settings.vzLite?10:18;
+    const hiB=(()=>{let x=0;for(let q=18;q<40;q++)x+=bins[q];return x/22})();
+    const pal=k=>{const c=settings.vzCol;if(c==='rainbow')return hsl2hex(rbHue(k%6),90,58);if(c==='white')return k%2?'#ffffff':'#d8e4ff';if(c==='cover'&&vzCover)return k%2?vzCover:'#ffffff';return k%2?'#14b7ff':'#ff6a1a'};
+    if(!audio.paused){if(beat&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:1+Math.random()*.6,l:0,k:0,st:Math.random()<.7});
+      if(hiB>.3&&Math.random()<.25&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:.45+Math.random()*.4,l:0,k:1,st:Math.random()<.5});
+      if(Math.random()<lvl*.04&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.9,s:.6+Math.random()*.5,l:0,k:Math.random()<.5?0:1,st:false})}
+    NF.sort((a,b)=>b.z-a.z);
+    for(let i=NF.length-1;i>=0;i--){const o=NF[i];o.l+=.008;if(o.l>=1){NF.splice(i,1);continue}}
+    for(const o of NF){const p=1/(1+o.z*2.2),sx=mx+o.x*mx*1.1*p,sy=h*.2+h*.7*p,R=mn*.2*o.s*p*(.75+Math.min(1,o.l*4)*.25),col=pal(o.k);
+      const a=o.l<.12?o.l/.12:1-(o.l-.12)/.88;
+      if(o.st&&o.l<.55){cx.globalAlpha=a*.7;const g=cx.createLinearGradient(sx,sy,sx,0);g.addColorStop(0,col);g.addColorStop(1,col+'00');cx.strokeStyle=g;cx.lineWidth=1.4;cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(sx,0);cx.stroke()}
+      cx.strokeStyle=col;
+      cx.globalAlpha=a*.22;cx.lineWidth=Math.max(1,R*.05);cx.beginPath();cx.ellipse(sx,sy,R*(1.5+o.l*1.8),R*(1.5+o.l*1.8)*.34,0,0,6.283);cx.stroke();
+      for(const [lw,al] of [[R*.28,.1],[R*.14,.22],[R*.06,.95]]){cx.globalAlpha=a*al;cx.lineWidth=lw;cx.beginPath();cx.ellipse(sx,sy,R,R*.34,0,0,6.283);cx.stroke()}}
+    cx.globalAlpha=1;cx.fillStyle=cx.strokeStyle=grad;
+  }
+  else if(m===30){ // floating neon rings
+    const n=settings.vzLite?9:15;if(!window._fr||window._fr.length!==n)window._fr=Array.from({length:n},(_,i)=>({x:Math.random(),y:Math.random(),r:.045+Math.random()*.09,vx:(Math.random()-.5)*.0009,vy:(Math.random()-.5)*.0009,k:i%5,ph:Math.random()*6.28,thin:Math.random()<.3}));
+    const pal=k=>{const c=settings.vzCol;if(c==='rainbow')return hsl2hex(rbHue(k),88,58);if(c==='white')return'#ffffff';if(c==='cover'&&vzCover)return k%2?vzCover:'#ffffff';return['#ff7a1a','#ffb000','#ffffff','#ff6a1a','#ffd23a'][k]};
+    for(const o of window._fr){o.x+=o.vx*(1+bass*3);o.y+=o.vy*(1+bass*3);if(o.x<-.1)o.x=1.1;if(o.x>1.1)o.x=-.1;if(o.y<-.1)o.y=1.1;if(o.y>1.1)o.y=-.1;
+      const R=o.r*mn*(1+bass*.28*Math.sin(o.ph+tick*.05)*.5+bass*.12),X=o.x*w,Y=o.y*h,col=pal(o.k);cx.strokeStyle=col;
+      const tw=o.thin?R*.07:R*.26;
+      cx.globalAlpha=.16;cx.lineWidth=tw*2.6;cx.beginPath();cx.arc(X,Y,R,0,6.283);cx.stroke();
+      cx.globalAlpha=.95;cx.lineWidth=tw;cx.beginPath();cx.arc(X,Y,R,0,6.283);cx.stroke();
+      if(!o.thin){cx.globalAlpha=.35;cx.strokeStyle='#fff';cx.lineWidth=tw*.28;cx.beginPath();cx.arc(X,Y,R-tw*.15,Math.PI*1.1,Math.PI*1.7);cx.stroke()}}
+    cx.globalAlpha=1;cx.fillStyle=cx.strokeStyle=grad;
   }
   else if(m===14){ // spiral
     const T2=N*6;for(let i=0;i<T2;i++){const t=i/T2,v=bins[Math.floor(t*N)],ang=t*Math.PI*10+tick*.02,r=t*mn*.46*(.75+v*.5);
@@ -1777,19 +1822,22 @@ function swipeOn(el){let x0=0,y0=0,on=false;
 swipeOn($('#cover'));swipeOn($('#viz'));
 
 /* ---------- visualizer settings sheet ---------- */
-const VZS=[['vzOp','شفافیت ویژوالایزر',10,100,100,'%'],['vzBlur','تاری پس‌زمینه',0,60,38,'px'],['vzDim','تیرگی پس‌زمینه',0,90,50,'%'],['vzSens','حساسیت',40,220,100,'%'],['vzSmooth','نرمی حرکت',0,90,20,'%'],['vzThick','ضخامت خط‌ها',50,300,100,'%'],['ghostOp','شدت محو کنترل‌ها در حالت «پس‌زمینه‌ی محو»',5,80,25,'%']];
+const VZS=[['vzOp','شفافیت ویژوالایزر',10,100,100,'%'],['vzBlur','تاری پس‌زمینه',0,60,38,'px'],['vzDim','تیرگی پس‌زمینه',0,90,50,'%'],['vzSens','حساسیت',40,220,100,'%'],['vzSmooth','نرمی حرکت',0,90,20,'%'],['vzThick','ضخامت خط‌ها',50,300,100,'%'],['ghostOp','شدت محو کنترل‌ها در حالت «پس‌زمینه‌ی محو»',5,80,25,'%'],['vzInt','شدت رنگ (پررنگ و کم‌رنگ)',20,160,100,'%']];
 const vzVal=k=>{const d=VZS.find(x=>x[0]===k);return settings[k]==null?d[4]:settings[k]};
-function applyVz(){cv.style.opacity=vzVal('vzOp')/100;$('#fbg').style.filter=`blur(${vzVal('vzBlur')}px) brightness(${1-vzVal('vzDim')/100}) saturate(1.3)`;$('#full').style.setProperty('--gho',vzVal('ghostOp')/100)}
+function applyVz(){cv.style.opacity=vzVal('vzOp')/100;{const iv=vzVal('vzInt');cv.style.filter=iv===100?'':`saturate(${iv/100}) brightness(${iv<100?.55+.45*iv/100:1+(iv-100)/160})`}$('#fbg').style.filter=`blur(${vzVal('vzBlur')}px) brightness(${1-vzVal('vzDim')/100}) saturate(1.3)`;$('#full').style.setProperty('--gho',vzVal('ghostOp')/100)}
 function vzRow(r){const [k,n,lo,hi,d,u]=r,v=vzVal(k);return `<div class="vzr"><div class="vzl"><span>${n}</span><b id="vzv-${k}">${v}${u}</b></div><input type="range" data-vk="${k}" min="${lo}" max="${hi}" value="${v}" style="--p:${(v-lo)/(hi-lo)*100}%"></div>`}
 function openVzSheet(){
   const col=settings.vzCol||'accent',at=settings.autoTime||10;
-  $('#vzBody').innerHTML=VZS.slice(0,6).map(vzRow).join('')+
+  $('#vzBody').innerHTML=VZS.slice(0,6).map(vzRow).join('')+vzRow(VZS[7])+
    `<div class="lbl">رنگ ویژوالایزر</div><div class="chips" id="vzCols">${[['accent','رنگ اصلی اپ'],['cover','رنگ کاور'],['white','سفید'],['rainbow','رنگارنگ پویا']].map(([k,n])=>`<button data-c="${k}" class="${col===k?'on':''}">${n}</button>`).join('')}</div>`+
    `<div class="lbl">زمان محو شدن (حالت‌های «محو» و «تمام‌صفحه»)</div><div class="chips" id="vzTimes">${[5,10,15,30].map(v=>`<button data-t="${v}" class="${at===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`+
+   `<div class="lbl">تغییر خودکار مدل</div><div class="chips" id="vzAuto">${[['song','با هر آهنگ'],['time','با زمان'],['shuf','مخلوط']].map(([k,n])=>{const m=settings.vzMode||'lock',on=k==='shuf'?!!settings.vzShuf:m===k;return `<button data-a="${k}" class="${on?'on':''}">${n}</button>`}).join('')}</div>`+(((settings.vzMode||'lock')==='time')?`<div class="chips" id="vzSecs">${[10,30,60].map(v=>`<button data-s="${v}" class="${(settings.vzSec||30)===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`:'')+
    vzRow(VZS[6])+`<button class="rst" id="vzRst">بازنشانی همه به حالت پیش‌فرض</button>`;
   $$('#vzBody [data-vk]').forEach(r=>r.oninput=()=>{const k=r.dataset.vk,d=VZS.find(x=>x[0]===k);settings[k]=+r.value;r.style.setProperty('--p',(r.value-d[2])/(d[3]-d[2])*100+'%');$('#vzv-'+k).textContent=r.value+d[5];applyVz();saveSet();lastTouch=Date.now()});
   $$('#vzCols button').forEach(b=>b.onclick=()=>{settings.vzCol=b.dataset.c;saveSet();$$('#vzCols button').forEach(x=>x.classList.toggle('on',x===b));const t=qi>=0?T[queue[qi]]:null;if(settings.vzCol==='cover'&&t&&t.cover&&!settings.cover)coverColor(t.cover,true)});
   $$('#vzTimes button').forEach(b=>b.onclick=()=>{settings.autoTime=+b.dataset.t;saveSet();$$('#vzTimes button').forEach(x=>x.classList.toggle('on',x===b))});
+  $$('#vzAuto button').forEach(b=>b.onclick=()=>{const k=b.dataset.a;if(k==='shuf')settings.vzShuf=!settings.vzShuf;else settings.vzMode=((settings.vzMode===k)?'lock':k);vzLast=Date.now();saveSet();drawChip();openVzSheet()});
+  $$('#vzSecs button').forEach(b=>b.onclick=()=>{settings.vzSec=+b.dataset.s;saveSet();openVzSheet()});
   $('#vzRst').onclick=()=>{VZS.forEach(r=>delete settings[r[0]]);settings.vzCol='accent';settings.autoTime=10;saveSet();applyVz();openVzSheet();toast('بازنشانی شد')};
   closePop();openSheet('#shVz');$('#scrim').classList.add('lite');
 }
