@@ -441,6 +441,22 @@ body:not([data-theme=light]) input[type=range]::-moz-range-track{background:#454
 body:not([data-theme=light]) #eqBands input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#ffffff30 var(--s,50%),var(--accent) var(--s,50%),var(--accent) var(--e,50%),#ffffff30 var(--e,50%))}
 body:not([data-theme=light]) .tg i{background:#5a5a66}
 body:not([data-theme=light]) .tg.on i{background:var(--accent)}
+
+body.native [data-m=dir],body.native #e2,body.native #lDir{display:none!important}
+
+body.menuopen nav#nav{z-index:25!important}
+#shMenu{bottom:var(--navh,0px)!important;max-height:calc(100% - var(--navh,0px) - 24px)!important;border-radius:26px}
+body[data-nav=pill] #shMenu{bottom:calc(var(--navh) + 4px)!important}
+
+#eqPage{justify-content:flex-end}
+#eqPage .eqbody{flex:0 1 auto}
+#eqPage .eqtop:first-of-type{margin-bottom:6px}
+#shPre{left:auto!important;right:12px;width:min(250px,calc(100vw - 24px));bottom:calc(var(--navh,0px) + 8px)!important;border-radius:22px;max-height:72%;padding:14px 12px}
+#shPre #presets{max-height:36vh;margin:6px 0}
+#shPre #presets button{padding:10px 12px;line-height:1.5}
+#shPre h3{font-size:15px}
+#shPre #cpSave{padding:10px 12px!important}
+#shPre #cpName{min-width:0;width:100%}#shPre #cpSave{flex:none}
 </style>
 </head>
 <body data-theme="graphite">
@@ -576,7 +592,7 @@ body:not([data-theme=light]) .tg.on i{background:var(--accent)}
     <div class="lbl">پنهان کردن آهنگ‌های کوتاه‌تر از</div>
     <div class="chips" id="scMin"></div>
     <div id="scToggles"></div>
-    <div class="hint">اسکن خودکار حافظه و تشخیص فایل‌های پاک‌شده فقط توی اپ اندروید فعاله. اینجا فقط فایل‌هایی که خودت انتخاب کردی بررسی می‌شن.</div>
+    <div class="hint" id="scHint">اسکن خودکار حافظه و تشخیص فایل‌های پاک‌شده فقط توی اپ اندروید فعاله. اینجا فقط فایل‌هایی که خودت انتخاب کردی بررسی می‌شن.</div>
   </div>
 
   <div class="sheet" id="shVz"><h3>تنظیمات ویژوالایزر <button class="ib" data-close>✕</button></h3><div id="vzBody"></div></div>
@@ -627,6 +643,9 @@ body:not([data-theme=light]) .tg.on i{background:var(--accent)}
 <script>
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+if(NATIVE)document.body.classList.add('native');
+if(NATIVE)setTimeout(()=>{const h=document.getElementById('scHint');if(h)h.textContent='اسکن خودکار حافظه به‌زودی اضافه می‌شه. فعلاً آهنگ‌ها رو با «افزودن آهنگ» انتخاب کن؛ این صفحه فقط همون‌ها رو بررسی می‌کنه.'},0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FT='';
 const svg=(d,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
@@ -833,7 +852,7 @@ function trackRow(t){
 }
 function markNav(){
   const open=$('#full').classList.contains('open');
-  const a=open?'play':view==='queue'?'queue':searchOn?'search':'lib';
+  const a=$('#shMenu').classList.contains('open')?'menu':open?'play':view==='queue'?'queue':searchOn?'search':'lib';
   $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===a));
 }
 function render(){
@@ -1162,12 +1181,13 @@ function closePlayer(){setImm(false);$('#full').classList.remove('open');$('#app
 $('#mOpen').onclick=openPlayer;$('#fClose').onclick=closePlayer;
 $$('#nav button').forEach(b=>b.onclick=()=>{
   const n=b.dataset.n;
-  if(n==='menu'){openSheet('#shMenu');return}
+  if(n==='menu'){if($('#shMenu').classList.contains('open')){closeSheets()}else{closeSheets();document.body.classList.add('menuopen');openSheet('#shMenu');markNav()}return}
+  if(document.body.classList.contains('menuopen'))closeSheets();
   closeSettings();closeEq();
   if(n==='play'){$('#full').classList.contains('open')?closePlayer():openPlayer();return}
   closePlayer();
   if(n==='lib'){view='library';searchOn=false;filter=null;libRoot=true}
-  if(n==='queue'){view='queue';searchOn=false}
+  if(n==='queue'){if(view==='queue'){view=window._pv||'library';searchOn=false}else{window._pv=view;view='queue';searchOn=false}}
   if(n==='search'){view='library';searchOn=!searchOn;libRoot=false;if(searchOn)setTimeout(()=>$('#q').focus(),50)}
   render();
 });
@@ -1180,7 +1200,9 @@ const cv=$('#viz'),cx=cv.getContext('2d');let raf=0;
 let vzCover=null,vzSm=[];
 (function(){try{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'lineWidth');
   Object.defineProperty(cx,'lineWidth',{get(){return d.get.call(cx)},set(v){d.set.call(cx,v*(settings.vzThick||100)/100)},configurable:true})}catch(e){}})();
-function vzColor(){const c=settings.vzCol;if(c==='white')return'#fff';if(c==='cover'&&vzCover)return vzCover;return getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff9500'}
+function hsl2hex(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return'#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')}
+function rbHue(k){const t=performance.now()/1000;return t*14+k*58+Math.sin(t*.37+k*1.3)*55+Math.sin(t*.91+k*2.1)*30}
+function vzColor(){const c=settings.vzCol;if(c==='rainbow')return hsl2hex(rbHue(0),85,62);if(c==='white')return'#fff';if(c==='cover'&&vzCover)return vzCover;return getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff9500'}
 let imm=false,lastTouch=Date.now(),swallow=false,bassAvg=0,tick=0;
 const wf=document.createElement('canvas'),wx=wf.getContext('2d');
 const parts=[],rings=[],stars=Array.from({length:150},()=>({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random()*.9+.1}));
@@ -1219,7 +1241,7 @@ function drawViz(){
   if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;wf.width=pw;wf.height=ph}
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);cx.shadowBlur=0;cx.globalAlpha=1;cx.lineCap='round';
   const cs=getComputedStyle(document.body),A=vzColor(),B=A;
-  const grad=cx.createLinearGradient(0,0,w,0);grad.addColorStop(0,A);grad.addColorStop(1,B);cx.fillStyle=cx.strokeStyle=grad;
+  const grad=cx.createLinearGradient(0,0,w,0);if(settings.vzCol==='rainbow'){for(let q=0;q<=5;q++)grad.addColorStop(q/5,hsl2hex(rbHue(q),85,q%2?60:66))}else{grad.addColorStop(0,A);grad.addColorStop(1,B)}cx.fillStyle=cx.strokeStyle=grad;
   const f=new Uint8Array(an?an.frequencyBinCount:1024),td=new Uint8Array(an?an.fftSize:1024).fill(128);
   if(an&&!audio.paused){an.getByteFrequencyData(f);an.getByteTimeDomainData(td)}
   const N=48,bins=[];
@@ -1294,7 +1316,7 @@ function drawViz(){
     cx.globalAlpha=1;
   }
   else if(m===15){ // VU needles
-    for(let k=0;k<2;k++){const cx0=w*(k?.74:.26),cy0=h*.92,R=Math.min(w*.22,h*.8),v=Math.min(1,(k?bins[Math.floor(N*.5)]:bass)*1.15);
+    for(let k=0;k<2;k++){const cx0=w*(k?.74:.26),cy0=h*.66,R=Math.min(w*.23,h*.36),v=Math.min(1,(k?bins[Math.floor(N*.5)]:bass)*1.15);
       cx.globalAlpha=.25;cx.lineWidth=2;cx.beginPath();cx.arc(cx0,cy0,R,Math.PI*1.15,Math.PI*1.85);cx.stroke();
       for(let i=0;i<=10;i++){const a=Math.PI*(1.15+.7*i/10);cx.beginPath();cx.moveTo(cx0+Math.cos(a)*R*.9,cy0+Math.sin(a)*R*.9);cx.lineTo(cx0+Math.cos(a)*R,cy0+Math.sin(a)*R);cx.stroke()}
       cx.globalAlpha=1;const a=Math.PI*(1.15+.7*v);cx.lineWidth=3;cx.beginPath();cx.moveTo(cx0,cy0);cx.lineTo(cx0+Math.cos(a)*R*.95,cy0+Math.sin(a)*R*.95);cx.stroke();
@@ -1336,7 +1358,7 @@ cv.onclick=()=>{if(cv._mv){cv._mv=false;return}if(swallow){swallow=false;return}
 
 /* ---------- sheets, settings ---------- */
 function openSheet(id){$('#scrim').classList.add('on');$(id).classList.add('open')}
-function closeSheets(){$('#scrim').classList.remove('on','lite');$$('.sheet').forEach(s=>s.classList.remove('open'))}
+function closeSheets(){$('#scrim').classList.remove('on','lite');$$('.sheet').forEach(s=>s.classList.remove('open'));document.body.classList.remove('menuopen');try{markNav()}catch(e){}}
 $('#scrim').onclick=closeSheets;$$('[data-close]').forEach(b=>b.onclick=closeSheets);
 const THEMES=[['neon','linear-gradient(135deg,#00e5ff,#b14dff)'],['amoled','linear-gradient(135deg,#fff,#444)'],['forest','linear-gradient(135deg,#3dff9a,#00b86b)'],['violet','linear-gradient(135deg,#c084fc,#6366f1)'],['sunset','linear-gradient(135deg,#ff6b6b,#ffd166)'],['amber','linear-gradient(135deg,#ffb300,#ff5e1a)'],['ice','linear-gradient(135deg,#6ee7ff,#3b82f6)'],['rose','linear-gradient(135deg,#ff4d8d,#ff9a5a)'],['light','linear-gradient(135deg,#f4f4fa,#6c2bd9)']];
 const VIEWS=[['cover','بدون ویژوالایزر'],['both','کنار کاور'],['ghost','پس‌زمینه‌ی محو'],['bgviz','تمام‌صفحه']],BGS=[['plain','ساده'],['gradient','گرادیان رنگی'],['cover','کاور محو'],['mine','عکس من']];
@@ -1426,8 +1448,11 @@ const PAGES={
  notif:()=>`<div class="hint">اعلان‌ها فقط در نسخه اندروید پشتیبانی می‌شود.</div>`,
  widget:()=>`<div class="hint">ویجت‌های صفحه اصلی فقط در نسخه اندروید پشتیبانی می‌شود.</div>`,
  lock:()=>`<div class="hint">قفل صفحه فقط در نسخه اندروید پشتیبانی می‌شود.</div>`,
- bk:()=>`<div class="lbl">پشتیبان (متن زیر رو کپی کن و نگه دار)</div><textarea class="search" id="bkOut" readonly></textarea><div class="chips"><button id="bkCopy">کپی</button></div>
-   <div class="lbl">بازیابی (متن پشتیبان رو اینجا بچسبون)</div><textarea class="search" id="bkIn"></textarea><div class="chips"><button id="bkApply">اعمال</button></div>`,
+ bk:()=>`<div class="lbl">پشتیبان‌گیری با فایل</div><div class="hint">تنظیمات، اکولایزر، پریست‌های خودت، علاقه‌مندی‌ها و تگ‌های ویرایش‌شده توی یه فایل کوچیک ذخیره می‌شن. خود آهنگ‌ها داخلش نیستن.</div>
+   <button class="btn" id="bkSave" style="display:block;width:100%;margin:6px 0;text-align:center">ذخیره‌ی فایل پشتیبان</button>
+   <button class="btn" id="bkPick" style="display:block;width:100%;margin:6px 0;text-align:center;background:var(--card)!important;color:var(--tx)!important">انتخاب فایل پشتیبان و بازیابی</button>
+   <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
+   <div class="lbl" style="margin-top:18px">بازیابی از متن (پشتیبان‌های قدیمی)</div><textarea class="search" id="bkIn" placeholder="متن پشتیبان قدیمی رو اینجا بچسبون"></textarea><div class="chips"><button id="bkApply">اعمال</button></div>`,
  adv:()=>`<button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۵</div>`
 };
 const TITLES=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
@@ -1451,12 +1476,19 @@ function openCat(k){
   if(k==='lib'){on('#lScan',openScan);on('#lAdd',pickFiles);on('#lDir',pickDir);on('#lClr',()=>{audio.pause();audio.removeAttribute('src');{const us=new Set();T.forEach(t=>{[t.url,t.tagCover,t.cover].forEach(u=>{if(typeof u==='string'&&u.startsWith('blob:'))us.add(u)})});Object.values(FC).forEach(u=>{if(typeof u==='string'&&u.startsWith('blob:'))us.add(u)});us.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});Object.keys(FC).forEach(k=>delete FC[k])}T.length=0;queue=[];qi=-1;$('#mini').style.display='none';render();rr();toast('لیست خالی شد')})}
   if(k==='out'){on('#tgResume',()=>{settings.outResume=!settings.outResume;saveSet();rr()});on('#tgPause',()=>{settings.outPause=!settings.outPause;saveSet();rr()});listOutputs()}
   if(k==='bk'){
-    $('#bkOut').value=JSON.stringify({v:1,settings,eq,cust,favs:[...favs]});
-    on('#bkCopy',async()=>{try{await navigator.clipboard.writeText($('#bkOut').value);toast('کپی شد')}catch(e){$('#bkOut').select();toast('متن رو دستی کپی کن')}});
-    on('#bkApply',()=>{try{const d=JSON.parse($('#bkIn').value);
+    const body=()=>JSON.stringify({v:2,settings,eq,cust,favs:[...favs],ov});
+    const applyBk=txt=>{try{const d=JSON.parse(txt);
       if(d.settings)settings=Object.assign({},DEFAULTS,d.settings);if(d.eq)Object.assign(eq,d.eq);if(d.cust)cust=d.cust;if(d.favs)favs=new Set(d.favs);
-      saveSet();store.set('eq',eq);store.set('cp',cust);store.set('favs',[...favs]);applyTheme();applyEq();applyView();render();toast('بازیابی شد')}catch(e){toast('متن پشتیبان معتبر نیست')}});
+      if(d.ov){ov=d.ov;store.set('ov',ov);T.forEach(refreshTags)}
+      saveSet();store.set('eq',eq);store.set('cp',cust);store.set('favs',[...favs]);applyTheme();applyEq();applyView();render();toast('بازیابی شد')}catch(e){toast('فایل پشتیبان معتبر نیست')}};
+    on('#bkSave',async()=>{const data=body(),name='Ronak-backup-'+new Date().toISOString().slice(0,10)+'.json',P=NATIVE&&Capacitor.Plugins;
+      if(P&&P.Filesystem&&P.Share){try{const w=await P.Filesystem.writeFile({path:name,data,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:'پشتیبان روناک',url:w.uri,dialogTitle:'ذخیره‌ی پشتیبان'});return}catch(e){if(e&&/cancel/i.test(String(e.message||e)))return}}
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('فایل پشتیبان ساخته شد')});
+    on('#bkPick',()=>$('#bkFile').click());
+    $('#bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;applyBk(await f.text());e.target.value=''};
+    on('#bkApply',()=>applyBk($('#bkIn').value));
   }
+
   if(k==='adv')on('#advReset',()=>{settings=Object.assign({},DEFAULTS);eq.g=PRESETS['عادی'].slice();eq.pre=eq.bass=eq.treb=0;eq.p='عادی';cust={};saveSet();store.set('eq',eq);store.set('cp',cust);applyTheme();applyEq();applyView();toast('بازنشانی شد')});
 }
 let sleepT=0,sleepI=0;
@@ -1675,7 +1707,7 @@ function vzRow(r){const [k,n,lo,hi,d,u]=r,v=vzVal(k);return `<div class="vzr"><d
 function openVzSheet(){
   const col=settings.vzCol||'accent',at=settings.autoTime||10;
   $('#vzBody').innerHTML=VZS.slice(0,6).map(vzRow).join('')+
-   `<div class="lbl">رنگ ویژوالایزر</div><div class="chips" id="vzCols">${[['accent','رنگ اصلی اپ'],['cover','رنگ کاور'],['white','سفید']].map(([k,n])=>`<button data-c="${k}" class="${col===k?'on':''}">${n}</button>`).join('')}</div>`+
+   `<div class="lbl">رنگ ویژوالایزر</div><div class="chips" id="vzCols">${[['accent','رنگ اصلی اپ'],['cover','رنگ کاور'],['white','سفید'],['rainbow','رنگارنگ پویا']].map(([k,n])=>`<button data-c="${k}" class="${col===k?'on':''}">${n}</button>`).join('')}</div>`+
    `<div class="lbl">زمان محو شدن (حالت‌های «محو» و «تمام‌صفحه»)</div><div class="chips" id="vzTimes">${[5,10,15,30].map(v=>`<button data-t="${v}" class="${at===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`+
    vzRow(VZS[6])+`<button class="rst" id="vzRst">بازنشانی همه به حالت پیش‌فرض</button>`;
   $$('#vzBody [data-vk]').forEach(r=>r.oninput=()=>{const k=r.dataset.vk,d=VZS.find(x=>x[0]===k);settings[k]=+r.value;r.style.setProperty('--p',(r.value-d[2])/(d[3]-d[2])*100+'%');$('#vzv-'+k).textContent=r.value+d[5];applyVz();saveSet();lastTouch=Date.now()});
