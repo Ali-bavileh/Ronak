@@ -457,6 +457,15 @@ body[data-nav=pill] #shMenu{bottom:calc(var(--navh) + 4px)!important}
 #shPre h3{font-size:15px}
 #shPre #cpSave{padding:10px 12px!important}
 #shPre #cpName{min-width:0;width:100%}#shPre #cpSave{flex:none}
+
+/* elastic toggles + sliding nav indicator */
+.tg i:after{transition:right .28s cubic-bezier(.34,1.56,.64,1),width .18s,background .2s}
+.tg i{transition:background .2s,box-shadow .2s}
+.tg:active i:after{width:28px}
+.tg.on:active i:after{right:15px}
+#nav .ind{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:22px;background:color-mix(in srgb,var(--accent) 20%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent);transition:transform .22s cubic-bezier(.3,.9,.3,1),width .22s;pointer-events:none;z-index:0}
+#nav button{z-index:1}
+body[data-nav=pill] nav#nav button.on::before,body:not([data-nav=pill]) nav#nav button.on::before{display:none}
 </style>
 </head>
 <body data-theme="graphite">
@@ -506,7 +515,7 @@ body[data-nav=pill] #shMenu{bottom:calc(var(--navh) + 4px)!important}
     </div>
   </div>
 
-  <nav id="nav">
+  <nav id="nav"><i class="ind" id="navInd"></i>
     <button data-n="menu"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></span>منو</button>
     <button data-n="search"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>جستجو</button>
     <button data-n="lib"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg></span>کتابخانه</button>
@@ -855,6 +864,7 @@ function markNav(){
   const open=$('#full').classList.contains('open');
   const a=$('#shMenu').classList.contains('open')?'menu':open?'play':view==='queue'?'queue':searchOn?'search':'lib';
   $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===a));
+  const ab=$('#nav button.on'),ind=$('#navInd');if(ab&&ind&&ab.offsetWidth){const w=ab.offsetWidth-10;ind.style.width=w+'px';ind.style.transform='translateX('+(ab.offsetLeft+5)+'px)'}
 }
 function render(){
   drawTabs();markNav();
@@ -1202,10 +1212,10 @@ $$('#nav button').forEach(b=>b.onclick=()=>{
     if(!pOpen&&searchOn){
       if(kb){navQ().blur();return}
       searchOn=false;view='library';render();home();return}
-    closePlayer();view='library';searchOn=true;libRoot=false;render();setTimeout(()=>navQ().focus(),50);return}
+    closePlayer();view='library';searchOn=true;libRoot=false;render();navQ().focus();return}
 });
 function setNavH(){if(settings.nav==='pill'){document.documentElement.style.removeProperty('--navh');return}document.documentElement.style.setProperty('--navh',$('#nav').offsetHeight+'px')}
-addEventListener('resize',setNavH);
+addEventListener('resize',()=>{setNavH();try{markNav()}catch(e){}});
 /* ---------- visualizer ---------- */
 const VMAP=[0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20];
 const VMODES=['میله‌ای','موج','دایره‌ای','آینه‌ای','ذرات','اقیانوس','آتش','تونل','خط نئونی','ستاره‌ها','ضربان','ماتریس LED','گل‌برگ','مارپیچ','عقربه‌ای (VU)','نقطه‌ای','اسکوپ','شش‌ضلعی','انعکاسی','موج‌های دایره‌ای'];
@@ -1377,7 +1387,7 @@ const THEMES=[['neon','linear-gradient(135deg,#00e5ff,#b14dff)'],['amoled','line
 const VIEWS=[['cover','بدون ویژوالایزر'],['both','کنار کاور'],['ghost','پس‌زمینه‌ی محو'],['bgviz','تمام‌صفحه']],BGS=[['plain','ساده'],['gradient','گرادیان رنگی'],['cover','کاور محو'],['mine','عکس من']];
 function saveSet(){store.set('set',settings)}
 const MODES=[['graphite','تیره'],['amoled','سیاه کامل'],['light','روشن']];
-const ACCENTS=['#ff9500','#ff453a','#ff4d8d','#b583ff','#4da3ff','#2fd9e6','#34d17a','#f2f2f5'];
+const ACCENTS=['#ff9500','#ff453a','#ff4d8d','#b583ff','#4da3ff','#2fd9e6','#34d17a','#f2f2f5','#D28B96','#C1A094','#A6A078','#98A9C4','#AAA2B3'];
 function fixOn(){const v=getComputedStyle(document.body).getPropertyValue('--accent').trim();let r=255,g=255,b=255;
   if(v[0]==='#'){const h=v.length===4?v.replace(/./g,(c,i)=>i?c+c:c):v;r=parseInt(h.slice(1,3),16);g=parseInt(h.slice(3,5),16);b=parseInt(h.slice(5,7),16)}
   else{const m=v.match(/\d+/g);if(m){r=+m[0];g=+m[1];b=+m[2]}}
