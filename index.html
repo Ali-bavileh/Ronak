@@ -1217,8 +1217,8 @@ $$('#nav button').forEach(b=>b.onclick=()=>{
 function setNavH(){if(settings.nav==='pill'){document.documentElement.style.removeProperty('--navh');return}document.documentElement.style.setProperty('--navh',$('#nav').offsetHeight+'px')}
 addEventListener('resize',()=>{setNavH();try{markNav()}catch(e){}});
 /* ---------- visualizer ---------- */
-const VMAP=[0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20];
-const VMODES=['میله‌ای','موج','دایره‌ای','آینه‌ای','ذرات','اقیانوس','آتش','تونل','خط نئونی','ستاره‌ها','ضربان','ماتریس LED','گل‌برگ','مارپیچ','عقربه‌ای (VU)','نقطه‌ای','اسکوپ','شش‌ضلعی','انعکاسی','موج‌های دایره‌ای'];
+const VMAP=[0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28];
+const VMODES=['میله‌ای','موج','دایره‌ای','آینه‌ای','ذرات','اقیانوس','آتش','تونل','خط نئونی','ستاره‌ها','ضربان','ماتریس LED','گل‌برگ','مارپیچ','عقربه‌ای (VU)','نقطه‌ای','اسکوپ','شش‌ضلعی','انعکاسی','موج‌های دایره‌ای','شبکه‌ی پین','تونل شش‌ضلعی','خطوط موج آسمانی','کمان‌های لیزری','حلقه‌ی گوی‌ها','شبکه‌ی خط‌های ریز','رعد و برق','لکه‌های محو'];
 const cv=$('#viz'),cx=cv.getContext('2d');let raf=0;
 let vzCover=null,vzSm=[];
 (function(){try{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'lineWidth');
@@ -1370,6 +1370,59 @@ function drawViz(){
     for(let k=0;k<6;k++){const ph=((tick*.012)+k/6)%1,r=ph*mn*.5*(1+bass*.5);cx.globalAlpha=(1-ph)*(.25+lvl);cx.lineWidth=1+(1-ph)*4;cx.beginPath();cx.arc(mx,my,r,0,6.283);cx.stroke()}
     cx.globalAlpha=.6;cx.beginPath();cx.arc(mx,my,mn*.05*(1+bass*2),0,6.283);cx.fill();cx.globalAlpha=1;
   }
+
+  else if(m===21){ // pin grid: ripples from centre
+    const L=settings.vzLite?.6:1,cols=Math.round(17*L),rows=Math.round(cols*h/w),cw=w/cols,rh=h/rows;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=(c+.5)*cw,y=(r+.5)*rh,d=Math.hypot(x-mx,y-my)/Math.hypot(mx,my);
+      const v=bins[Math.min(N-1,Math.floor(d*(N-1)))],wv=(Math.sin(d*9-tick*.12)*.5+.5)*lvl;
+      const sz=1.5+(v*.8+wv*.5)*Math.min(cw,rh)*.55;cx.globalAlpha=.3+v*.7;cx.beginPath();cx.arc(x,y-v*rh*.8,sz,0,6.283);cx.fill()}
+    cx.globalAlpha=1;
+  }
+  else if(m===22){ // hex tunnel
+    const n=settings.vzLite?9:14,sp=(tick*.006*(1+bass*2))%1;cx.lineWidth=1.5;
+    for(let k=0;k<n;k++){const t=((k/n)+sp)%1,r=Math.pow(t,2.2)*mn*.75*(1+bass*.18),a=t*.9*(.4+lvl);cx.globalAlpha=Math.min(1,a+.08);cx.lineWidth=.8+t*3;
+      cx.beginPath();for(let i=0;i<=6;i++){const ang=i/6*6.283+t*.6+tick*.004;const px=mx+Math.cos(ang)*r,py=my+Math.sin(ang)*r;i?cx.lineTo(px,py):cx.moveTo(px,py)}cx.stroke()}
+    cx.globalAlpha=.8;cx.beginPath();cx.arc(mx,my,mn*.03*(1+bass*3),0,6.283);cx.fill();cx.globalAlpha=1;
+  }
+  else if(m===23){ // sky wave lines (ridge history)
+    const rowsN=settings.vzLite?9:15;if(!window._ridge)window._ridge=[];const R=window._ridge;
+    if(tick%3===0){R.unshift(bins.slice());if(R.length>rowsN)R.length=rowsN}
+    cx.lineWidth=1.6;for(let k=R.length-1;k>=0;k--){const b=R[k],depth=k/rowsN,y0=h*(.42+.5*(1-depth)*(1-depth)*0+.5*(1-depth)),sc=.55+.45*(1-depth);
+      cx.globalAlpha=.25+.7*(1-depth);cx.beginPath();
+      for(let i=0;i<N;i++){const x=mx+(i/(N-1)-.5)*w*sc,y=y0-b[i]*h*.28*sc;i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke()}
+    cx.globalAlpha=1;
+  }
+  else if(m===24){ // laser arcs + dotted radial bars
+    const R0=mn*.2,rot=tick*.006;
+    bins.forEach((v,i)=>{const ang=i/N*6.283+rot,n=Math.max(2,Math.round(v*9));for(let j=0;j<n;j++){const r=R0+j*mn*.034;cx.globalAlpha=.4+v*.6;cx.beginPath();cx.arc(mx+Math.cos(ang)*r,my+Math.sin(ang)*r,1.4+v*1.8,0,6.283);cx.fill()}});
+    cx.lineWidth=2.5;for(let k=0;k<3;k++){const r=R0*(.55+k*.18)+bass*mn*.03,a0=-rot*(k+1)*1.6+k*2,len=1.2+bins[k*4]*2;cx.globalAlpha=.8;cx.beginPath();cx.arc(mx,my,r,a0,a0+len);cx.stroke()}
+    cx.globalAlpha=1;
+  }
+  else if(m===25){ // ring with bouncing orbs
+    const Rr=mn*.36,n=settings.vzLite?6:9;if(!window._orbs||window._orbs.length!==n)window._orbs=Array.from({length:n},()=>({x:(Math.random()-.5)*Rr,y:(Math.random()-.5)*Rr,vx:(Math.random()-.5)*2,vy:(Math.random()-.5)*2}));
+    cx.lineWidth=3;cx.globalAlpha=.8;cx.beginPath();for(let i=0;i<=N;i++){const a=i/N*6.283,v=bins[i%N];const r=Rr*(1+v*.1);i?cx.lineTo(mx+Math.cos(a)*r,my+Math.sin(a)*r):cx.moveTo(mx+Math.cos(a)*r,my+Math.sin(a)*r)}cx.stroke();
+    const O=window._orbs,sp=1+bass*3;O.forEach(o=>{o.x+=o.vx*sp;o.y+=o.vy*sp;const d=Math.hypot(o.x,o.y);if(d>Rr-8){const nx=o.x/d,ny=o.y/d,dp=o.vx*nx+o.vy*ny;o.vx-=2*dp*nx;o.vy-=2*dp*ny;o.x=nx*(Rr-9);o.y=ny*(Rr-9)}});
+    cx.lineWidth=1;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const d=Math.hypot(O[i].x-O[j].x,O[i].y-O[j].y);if(d<Rr*.7){cx.globalAlpha=(1-d/(Rr*.7))*.5;cx.beginPath();cx.moveTo(mx+O[i].x,my+O[i].y);cx.lineTo(mx+O[j].x,my+O[j].y);cx.stroke()}}
+    cx.globalAlpha=1;O.forEach((o,i)=>{cx.beginPath();cx.arc(mx+o.x,my+o.y,5+bins[i*3%N]*10,0,6.283);cx.fill()});
+  }
+  else if(m===26){ // grid of tiny strokes
+    const L=settings.vzLite?.6:1,cols=Math.round(22*L),rows=Math.round(cols*h/w),cw=w/cols,rh=h/rows;cx.lineWidth=2;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=(c+.5)*cw,y=(r+.5)*rh,v=bins[Math.min(N-1,Math.floor(c/cols*N*.6+r/rows*N*.4))],a=Math.sin(c*.5+r*.4+tick*.03)*1.6+v*3,l=Math.min(cw,rh)*(.15+v*.45);
+      cx.globalAlpha=.25+v*.75;cx.beginPath();cx.moveTo(x-Math.cos(a)*l,y-Math.sin(a)*l);cx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);cx.stroke()}
+    cx.globalAlpha=1;
+  }
+  else if(m===27){ // lightning
+    if(!window._bolts)window._bolts=[];const Bt=window._bolts;
+    if(!audio.paused&&(beat||Math.random()<lvl*.05)){const ang=Math.random()*6.283,pts=[[mx,my]];let x=mx,y=my,a=ang;const seg=settings.vzLite?8:14;for(let i=0;i<seg;i++){a+=(Math.random()-.5)*.9;const st=mn*.035*(1+bass);x+=Math.cos(a)*st;y+=Math.sin(a)*st;pts.push([x,y])}Bt.push({pts,l:1})}
+    cx.lineWidth=2;for(let i=Bt.length-1;i>=0;i--){const b=Bt[i];b.l-=.06;if(b.l<=0){Bt.splice(i,1);continue}cx.globalAlpha=b.l;cx.beginPath();b.pts.forEach((p,j)=>j?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke()}
+    if(Bt.length>14)Bt.splice(0,Bt.length-14);
+    cx.globalAlpha=.9;cx.beginPath();cx.arc(mx,my,mn*.02*(1+bass*4),0,6.283);cx.fill();cx.globalAlpha=1;
+  }
+  else if(m===28){ // blurry blobs (radial gradients, no filter)
+    const n=settings.vzLite?4:6;for(let k=0;k<n;k++){const t=tick*.004*(k+1)*.5+k*2,x=mx+Math.cos(t*1.3+k)*w*.32,y=my+Math.sin(t*.9+k*1.7)*h*.3,r=mn*(.22+bins[(k*7)%N]*.3);
+      let col=settings.vzCol==='rainbow'?hsl2hex(rbHue(k),85,58):A;if(!/^#[0-9a-f]{6}$/i.test(col))col='#ff9500';const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col+'cc');g.addColorStop(1,col+'00');cx.globalAlpha=.75;cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()}
+    cx.globalAlpha=1;
+  }
   else if(m===14){ // spiral
     const T2=N*6;for(let i=0;i<T2;i++){const t=i/T2,v=bins[Math.floor(t*N)],ang=t*Math.PI*10+tick*.02,r=t*mn*.46*(.75+v*.5);
       cx.globalAlpha=.4+v*.6;cx.beginPath();cx.arc(mx+Math.cos(ang)*r,my+Math.sin(ang)*r,1.5+v*4+t*1.5,0,6.283);cx.fill()}
@@ -1462,7 +1515,7 @@ const PAGES={
    <div class="hint">پس‌زمینه‌ی «عکس من» از عکس‌های خودت ساخته می‌شه و فقط روی همین دستگاه می‌مونه.</div>
    <div class="lbl">شکل نوار پایین</div><div class="chips">${chH([['flat','تخت'],['pill','قرص شناور']],settings.nav||'flat','data-nv')}</div>
    <div class="lbl">مدل ویژوالایزر</div><div class="chips viz-strip">${VMODES.map((n,i)=>`<button data-vz="${i}" class="${settings.viz===i?'on':''}">${n}</button>`).join('')}</div>`
-   +tgH('tgAuto','ویژوالایزر تمام‌صفحه‌ی خودکار',settings.auto)
+   +tgH('tgAuto','ویژوالایزر تمام‌صفحه‌ی خودکار',settings.auto)+tgH('tgLite','حالت سبک ویژوالایزر (برای گوشی‌های ضعیف)',settings.vzLite)
    +`<div class="lbl">زمان ورود به تمام‌صفحه</div><div class="chips" id="autoTimeChips">${[[5,'۵ ثانیه'],[10,'۱۰ ثانیه'],[15,'۱۵ ثانیه'],[30,'۳۰ ثانیه']].map(([v,n])=>`<button data-at="${v}" class="${(settings.autoTime||10)===v?'on':''}">${n}</button>`).join('')}</div>`,
  sound:()=>`<button class="srow" id="goEq"><span class="ic">🎚</span>اکولایزر ۱۰ باندی و پریست‌ها</button>`+tgH('tgFade','محو نرم صدا بین آهنگ‌ها',settings.fade),
  lib:()=>`<button class="srow" id="lScan"><span class="ic">🔍</span>اسکن و آمار کتابخانه</button><button class="srow" id="lAdd"><span class="ic">🎵</span>افزودن آهنگ</button><button class="srow" id="lDir"><span class="ic">📁</span>افزودن پوشه</button><button class="srow" id="lClr"><span class="ic">🗑</span>پاک کردن لیست آهنگ‌ها (فایل‌ها پاک نمی‌شن)</button><div class="hint">${T.length} آهنگ در لیست. اسکن خودکار حافظه فقط توی اپ اندروید هست.</div>`,
@@ -1493,6 +1546,7 @@ function openCat(k){
     $$('[data-nv]').forEach(b=>b.onclick=()=>{settings.nav=b.dataset.nv;saveSet();applyNav();rr()});
     on('#bgDel',()=>{myBg=null;store.set('mybg',null);if(settings.bg==='mine')settings.bg='gradient';saveSet();applyView();rr()});
     on('#tgAuto',()=>{settings.auto=!settings.auto;saveSet();rr()});
+    on('#tgLite',()=>{settings.vzLite=!settings.vzLite;saveSet();rr()});
     $$('[data-at]').forEach(b=>b.onclick=()=>{settings.autoTime=+b.dataset.at;saveSet();rr()});
   }
   if(k==='sound'){on('#goEq',openEq);on('#tgFade',()=>{settings.fade=!settings.fade;saveSet();if(fadeN)fadeN.gain.setTargetAtTime(1,ac.currentTime,.05);rr()})}
