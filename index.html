@@ -1954,6 +1954,24 @@ var q=0;new MutationObserver(function(){clearTimeout(q);q=setTimeout(lab,300)}).
     }catch(x){}
   });
 })();
+
+/* hardware back button (native): never exit; close layers, go home, else minimise */
+function goBackStep(){
+  const on=(sel,c)=>{const e=$(sel);return e&&e.classList.contains(c||'on')};
+  if(on('#tour')){tourEnd();return}
+  if(on('#pvBox')){$('#pvX').click();return}
+  if(on('#vzPop')){closePop();return}
+  if(document.querySelector('.sheet.open')){closeSheets();return}
+  if(on('#setPage','open')){closeSettings();return}
+  if(on('#eqPage','open')){closeEq();return}
+  if(searchOn){if(document.activeElement===$('#q')){$('#q').blur();return}searchOn=false;view='library';render();if(qi>=0)openPlayer();return}
+  if(!on('#full','open')){
+    if(view==='queue'||filter||!libRoot||view!=='library'){view='library';filter=null;libRoot=true;render();if(qi>=0)openPlayer();return}
+    if(qi>=0){openPlayer();return}
+  }
+  try{Capacitor.Plugins.App.minimizeApp()}catch(e){}
+}
+try{if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',goBackStep)}catch(e){}
 </script>
 </body>
 </html>
