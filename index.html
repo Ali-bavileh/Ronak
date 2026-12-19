@@ -339,6 +339,9 @@ button.row{width:100%;text-align:right}
 #vzChip button{height:26px;display:flex;align-items:center;padding:0 7px;color:inherit;font-size:11.5px}
 #vzIco{padding-left:4px!important;padding-right:10px!important}#vzLock{width:auto!important;border-radius:0!important;padding:0 10px 0 8px!important}
 #vzPop{position:absolute;z-index:12;top:calc(env(safe-area-inset-top) + 116px);left:50%;transform:translateX(-50%) scale(.96);width:min(78vw,300px);background:#222226;border-radius:20px;padding:8px 6px;opacity:0;pointer-events:none;transition:.15s;box-shadow:0 14px 40px #000a}
+#vzPop.nm,#vzPop{background:#3b3c45!important}
+#vzLock{position:relative}#vzLock .vzdot{position:absolute;top:7px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+input[type=range]{touch-action:pan-y}
 #vzPop.nm{width:min(62vw,230px);max-height:244px;overflow-y:auto;padding:6px}#vzPop.nm>button{padding:9px 12px;font-size:14px}
 #vzPop.on{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
 #vzPop>button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:14px;color:#ececef;font-size:14.5px;text-align:right}
@@ -1104,16 +1107,21 @@ const LK='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><p
 const ICM={lock:LK,song:'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h4v4H2zm6 0h4v4H8zm6-2l6 4-6 4z"/></svg>',time:'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"/></svg>'};
 const ICSH='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2 1.4-1.4zM14.5 4l2.0 2-12.5 12.5 1.4 1.4L18 7.5l2 2V4h-5.5zm.5 9.8-1.4 1.4 3.4 3.4-2 2H20v-5.5l-2 2-3-3.3z"/></svg>';
 let vzLast=Date.now();
-function drawChip(){$('#vzName').textContent=VMODES[settings.viz];const m=settings.vzMode||'lock';$('#vzLock').innerHTML=(settings.vzShuf&&m!=='lock'?ICSH:ICM[m]);$('#vzLock').classList.toggle('open',m!=='lock');$('#vzChip').style.display=settings.view==='cover'?'none':''}
+function drawChip(){$('#vzName').textContent=VMODES[settings.viz];const g=settings.vzGuard!==false,m=settings.vzMode||'lock';$('#vzLock').innerHTML=(g?LK:UL)+((m!=='lock'||settings.vzShuf)?'<i class="vzdot"></i>':'');$('#vzLock').classList.toggle('open',!g);$('#vzChip').style.display=settings.view==='cover'?'none':''}
 function vzAuto(){const n=VMODES.length;let k=settings.viz;if(settings.vzShuf){do{k=Math.floor(Math.random()*n)}while(k===settings.viz&&n>1)}else k=(k+1)%n;settings.viz=k;vzLast=Date.now();saveSet();drawChip();try{if(curCat==='look')buildSettings()}catch(e){}}
-function vzNext(){if((settings.vzMode||'lock')==='lock'){drawChip();toast('مدل قفله. برای تغییر، روی اسم مدل بزن');return}vzAuto()}
+function vzNext(){if(settings.vzGuard!==false){toast('قفل بسته‌ست. برای تغییر، قفل رو باز کن');return}vzAuto()}
 setInterval(()=>{if(settings.vzMode==='time'&&!audio.paused&&Date.now()-vzLast>(settings.vzSec||30)*1000)vzAuto()},1000);
 const chk='<svg class="ck" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
 function openPop(kind,ev){
   if(ev)ev.stopPropagation();const p=$('#vzPop');
   if(p.dataset.k===kind&&p.classList.contains('on')){closePop();return}
   let it=[];
-  if(kind==='mode'){
+  if(kind==='auto'){const m=settings.vzMode||'lock';
+    it=[['lock','بدون تغییر خودکار',ICM.lock,m==='lock'],['song','تغییر با هر آهنگ',ICM.song,m==='song'],['time','تغییر با زمان',ICM.time,m==='time'],['shuf','مخلوط کردن',ICSH,!!settings.vzShuf]];
+    p.innerHTML=it.map(([k,n,ic,on])=>`<button data-k="${k}"><span class="pi">${ic}</span><span class="pn">${n}</span>${on?chk:''}</button>`).join('')+(m==='time'?`<div class="chips pchips">${[10,30,60].map(v=>`<button data-sec="${v}" class="${(settings.vzSec||30)===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`:'');
+    $$('#vzPop [data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.k;if(k==='shuf')settings.vzShuf=!settings.vzShuf;else{settings.vzMode=k;vzLast=Date.now()}saveSet();drawChip();openPopRe('auto')});
+    $$('#vzPop [data-sec]').forEach(b=>b.onclick=e=>{e.stopPropagation();settings.vzSec=+b.dataset.sec;saveSet();openPopRe('auto')});
+  }else if(kind==='mode'){
     p.innerHTML=VMODES.map((n,i)=>`<button data-n="${i}"><span class="pn">${n}</span>${settings.viz===i?chk:''}</button>`).join('');
     $$('#vzPop [data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();settings.viz=+b.dataset.n;vzLast=Date.now();saveSet();drawChip();closePop()});
   }else{
@@ -1128,8 +1136,8 @@ function openPop(kind,ev){
 function openPopRe(k){const p=$('#vzPop');p.classList.remove('on');p.dataset.k='';openPop(k)}
 function closePop(){const p=$('#vzPop');p.classList.remove('on');p.dataset.k=''}
 $('#vzIco').onclick=e=>openPop('disp',e);
-$('#vzName').onclick=e=>openPop('mode',e);
-$('#vzLock').onclick=e=>{e.stopPropagation();closePop();const m=settings.vzMode||'lock';if(m==='lock'){settings.vzMode=settings.vzPrev||'song'}else{settings.vzPrev=m;settings.vzMode='lock'}vzLast=Date.now();saveSet();drawChip();toast(settings.vzMode==='lock'?'قفل بسته: مدل ثابت می‌مونه':'قفل باز: مدل خودکار عوض می‌شه')};
+$('#vzName').onclick=e=>{if(settings.vzGuard!==false){e.stopPropagation();toast('قفل بسته‌ست. برای تغییر، قفل رو باز کن');return}openPop('mode',e)};
+$('#vzLock').onclick=e=>{e.stopPropagation();if(settings.vzGuard!==false){settings.vzGuard=false;saveSet();drawChip();openPop('auto',e)}else{settings.vzGuard=true;saveSet();drawChip();closePop()}};
 document.addEventListener('click',e=>{if(!e.target.closest('#vzPop')&&!e.target.closest('#tour'))closePop()});
 // auto change per song
 const _pi=playIndex;playIndex=function(i){const r=_pi(i);if(settings.vzMode==='song')vzAuto();return r};
@@ -1831,13 +1839,10 @@ function openVzSheet(){
   $('#vzBody').innerHTML=VZS.slice(0,6).map(vzRow).join('')+vzRow(VZS[7])+
    `<div class="lbl">رنگ ویژوالایزر</div><div class="chips" id="vzCols">${[['accent','رنگ اصلی اپ'],['cover','رنگ کاور'],['white','سفید'],['rainbow','رنگارنگ پویا']].map(([k,n])=>`<button data-c="${k}" class="${col===k?'on':''}">${n}</button>`).join('')}</div>`+
    `<div class="lbl">زمان محو شدن (حالت‌های «محو» و «تمام‌صفحه»)</div><div class="chips" id="vzTimes">${[5,10,15,30].map(v=>`<button data-t="${v}" class="${at===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`+
-   `<div class="lbl">تغییر خودکار مدل</div><div class="chips" id="vzAuto">${[['song','با هر آهنگ'],['time','با زمان'],['shuf','مخلوط']].map(([k,n])=>{const m=settings.vzMode||'lock',on=k==='shuf'?!!settings.vzShuf:m===k;return `<button data-a="${k}" class="${on?'on':''}">${n}</button>`}).join('')}</div>`+(((settings.vzMode||'lock')==='time')?`<div class="chips" id="vzSecs">${[10,30,60].map(v=>`<button data-s="${v}" class="${(settings.vzSec||30)===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`:'')+
    vzRow(VZS[6])+`<button class="rst" id="vzRst">بازنشانی همه به حالت پیش‌فرض</button>`;
   $$('#vzBody [data-vk]').forEach(r=>r.oninput=()=>{const k=r.dataset.vk,d=VZS.find(x=>x[0]===k);settings[k]=+r.value;r.style.setProperty('--p',(r.value-d[2])/(d[3]-d[2])*100+'%');$('#vzv-'+k).textContent=r.value+d[5];applyVz();saveSet();lastTouch=Date.now()});
   $$('#vzCols button').forEach(b=>b.onclick=()=>{settings.vzCol=b.dataset.c;saveSet();$$('#vzCols button').forEach(x=>x.classList.toggle('on',x===b));const t=qi>=0?T[queue[qi]]:null;if(settings.vzCol==='cover'&&t&&t.cover&&!settings.cover)coverColor(t.cover,true)});
   $$('#vzTimes button').forEach(b=>b.onclick=()=>{settings.autoTime=+b.dataset.t;saveSet();$$('#vzTimes button').forEach(x=>x.classList.toggle('on',x===b))});
-  $$('#vzAuto button').forEach(b=>b.onclick=()=>{const k=b.dataset.a;if(k==='shuf')settings.vzShuf=!settings.vzShuf;else settings.vzMode=((settings.vzMode===k)?'lock':k);vzLast=Date.now();saveSet();drawChip();openVzSheet()});
-  $$('#vzSecs button').forEach(b=>b.onclick=()=>{settings.vzSec=+b.dataset.s;saveSet();openVzSheet()});
   $('#vzRst').onclick=()=>{VZS.forEach(r=>delete settings[r[0]]);settings.vzCol='accent';settings.autoTime=10;saveSet();applyVz();openVzSheet();toast('بازنشانی شد')};
   closePop();openSheet('#shVz');$('#scrim').classList.add('lite');
 }
@@ -2074,6 +2079,17 @@ function goBackStep(){
   try{Capacitor.Plugins.App.minimizeApp()}catch(e){}
 }
 try{if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',goBackStep)}catch(e){}
+
+/* sliders inside sheets/settings: vertical swipe scrolls instead of changing value; only the thumb drags */
+(function(){let st=null;
+function inScope(el){return el&&el.matches&&el.matches('input[type=range]')&&el.closest('.sheet,#setPage')&&!el.closest('#eqPage')}
+document.addEventListener('pointerdown',e=>{const el=e.target;if(!inScope(el)){st=null;return}
+  const r=el.getBoundingClientRect(),mn=+el.min||0,mx=+el.max||100,fr=(+el.value-mn)/(mx-mn),rtl=getComputedStyle(el).direction==='rtl';
+  const tx=rtl?r.right-fr*r.width:r.left+fr*r.width;st={el,v:el.value,x:e.clientX,y:e.clientY,near:Math.abs(e.clientX-tx)<34,dx:0,dy:0}},true);
+document.addEventListener('pointermove',e=>{if(st){st.dx=Math.max(st.dx,Math.abs(e.clientX-st.x));st.dy=Math.max(st.dy,Math.abs(e.clientY-st.y))}},true);
+function fin(e){if(!st)return;const s=st;st=null;const vert=s.dy>10&&s.dy>s.dx;const tapTrack=!s.near&&s.dx<8;
+  if((vert||tapTrack||e.type==='pointercancel')&&s.el.value!==s.v&&(vert||tapTrack)){s.el.value=s.v;s.el.dispatchEvent(new Event('input',{bubbles:true}))}}
+document.addEventListener('pointerup',fin,true);document.addEventListener('pointercancel',fin,true);})();
 </script>
 </body>
 </html>

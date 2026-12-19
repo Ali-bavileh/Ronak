@@ -14,9 +14,9 @@ dens={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
 for d,px in dens.items():
     p=f'{res}/mipmap-{d}';os.makedirs(p,exist_ok=True)
     big=int(px*108/48)
-    fit(fgs,big,.46,.012).save(f'{p}/ic_launcher_foreground.png')
-    fit(mono,big,.46,.012).save(f'{p}/ic_launcher_monochrome.png')
-    leg=Image.new('RGBA',(px,px),bgc);leg.alpha_composite(fit(fgs,px,.46,.012))
+    fit(fgs,big,.34,.012).save(f'{p}/ic_launcher_foreground.png')
+    fit(mono,big,.34,.012).save(f'{p}/ic_launcher_monochrome.png')
+    leg=Image.new('RGBA',(px,px),bgc);leg.alpha_composite(fit(fgs,px,.34,.012))
     leg.save(f'{p}/ic_launcher.png');leg.save(f'{p}/ic_launcher_round.png')
 for root,_,fs in os.walk(res):
     for f in fs:
