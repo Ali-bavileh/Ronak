@@ -445,6 +445,9 @@ body:not([data-theme=light]) #eqBands input::-webkit-slider-runnable-track{backg
 body:not([data-theme=light]) .tg i{background:#5a5a66}
 body:not([data-theme=light]) .tg.on i{background:var(--accent)}
 
+body.native #scFold{display:block!important}
+.tg .fsm{display:block;font-size:11px;opacity:.6;margin-top:2px;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg.fr>span{min-width:0;flex:1}
 body.native [data-m=dir],body.native #e2,body.native #lDir{display:none!important}
 
 body.menuopen nav#nav{z-index:25!important}
@@ -601,12 +604,15 @@ body[data-nav=pill] nav#nav button.on::before,body:not([data-nav=pill]) nav#nav 
 
   <div class="sheet" id="shScan"><h3>اسکن کردن <button class="ib" data-close>✕</button></h3>
     <button class="btn" id="scGo" style="display:block;width:100%;margin:4px 0 10px;text-align:center">همین حالا اسکن کن</button>
+    <button class="btn nat-only" id="scFold" style="display:none;width:100%;margin:0 0 10px;text-align:center">📂 انتخاب پوشه‌ها</button>
     <div id="scStats"></div>
     <div class="lbl">پنهان کردن آهنگ‌های کوتاه‌تر از</div>
     <div class="chips" id="scMin"></div>
     <div id="scToggles"></div>
     <div class="hint" id="scHint">اسکن خودکار حافظه و تشخیص فایل‌های پاک‌شده فقط توی اپ اندروید فعاله. اینجا فقط فایل‌هایی که خودت انتخاب کردی بررسی می‌شن.</div>
   </div>
+
+  <div class="sheet" id="shFold"><h3>انتخاب پوشه‌ها <button class="ib" data-close>✕</button></h3><div class="chips" style="margin:0 0 8px"><button id="fAll">همه روشن</button><button id="fNone">همه خاموش</button></div><div id="fBody"></div></div>
 
   <div class="sheet" id="shVz"><h3>تنظیمات ویژوالایزر <button class="ib" data-close>✕</button></h3><div id="vzBody"></div></div>
   <div class="sheet" id="shSleep">
@@ -658,7 +664,7 @@ body[data-nav=pill] nav#nav button.on::before,body:not([data-nav=pill]) nav#nav 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if(NATIVE)document.body.classList.add('native');
-if(NATIVE)setTimeout(()=>{const h=document.getElementById('scHint');if(h)h.textContent='اسکن خودکار حافظه به‌زودی اضافه می‌شه. فعلاً آهنگ‌ها رو با «افزودن آهنگ» انتخاب کن؛ این صفحه فقط همون‌ها رو بررسی می‌کنه.'},0);
+if(NATIVE)setTimeout(()=>{const h=document.getElementById('scHint');if(h)h.textContent='حافظه‌ی گوشی خودکار اسکن می‌شه؛ هر بار اپ رو باز کنی هم دوباره بررسی می‌شه. می‌تونی با «انتخاب پوشه‌ها» تعیین کنی کدوم پوشه‌ها بیان.'},0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FT='';
 const svg=(d,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
@@ -749,6 +755,9 @@ async function readTags(file){
 
 /* ---------- library ---------- */
 const V=()=>T.filter(t=>!t.hidden&&!t.gone);
+const lastSeg=k=>String(k).split('/').pop()||String(k);
+let scanning=false,scanErr='';
+const RN=()=>NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.RonakNative;
 const FC={};
 const COVER_RE=/^(cover|folder|albumart[^.]*|front)\.(jpe?g|png|webp)$/i;
 const DOM='(?:com|ir|net|org|info|me|co|ly|tv|biz|xyz|app|site|ru)';
@@ -776,6 +785,7 @@ async function ingest(t){
 }
 function applyHidden(){T.forEach(t=>{t.hidden=settings.minDur>0&&t.dur>0&&t.dur<settings.minDur})}
 async function rescan(){
+  if(NATIVE&&RN()){nativeScan(true);return}
   if(!T.length){toast('اول آهنگ اضافه کن');return}
   const b=$('#scGo');b.textContent='در حال اسکن…';b.disabled=true;
   for(let i=0;i<T.length;i+=6)await Promise.all(T.slice(i,i+6).map(ingest));
@@ -791,6 +801,97 @@ function drawScan(){
 }
 function openScan(){closeSheets();drawScan();openSheet('#shScan')}
 $('#scGo').onclick=rescan;
+
+/* ===== v6: native MediaStore scan + folder picker ===== */
+const ART={};let artQ=[],artRun=0,artT=0;
+const normDir=d=>String(d).replace(/^\/storage\/emulated\/0\/?/,'').replace(/^\/storage\//,'')||'حافظه';
+const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
+function newTrack(s){
+  const i=s.path.lastIndexOf('/'),folder=normDir(i>0?s.path.slice(0,i):''),fn=s.name.replace(/\.[^.]+$/,'');
+  const un=v=>(!v||v==='<unknown>')?'':v;
+  const t={id:T.length,key:s.name+'|'+s.size,file:null,nat:1,path:s.path,size:s.size,fname:s.name,mid:s.id,aid:s.aid,
+    url:Capacitor.convertFileSrc(encPath(s.path)),curl:location.origin+'/_capacitor_content_/media/external/audio/media/'+s.id,
+    fn,r:{title:un(s.title)||fn,artist:un(s.artist)||'نامشخص',album:un(s.album)||'نامشخص'},title:fn,artist:'نامشخص',album:'نامشخص',
+    folder,cover:null,dur:s.dur/1000,hidden:false};
+  refreshTags(t);return t;
+}
+let FOLD={};
+async function nativeScan(manual){
+  const P=RN();if(!P||scanning)return;
+  scanning=true;scanErr='';
+  const b=$('#scGo');if(b&&manual){b.textContent='در حال اسکن…';b.disabled=true}
+  if(!T.length)render();
+  let res;
+  try{res=await P.scan()}catch(e){scanErr=/denied/i.test(String(e&&e.message||e))?'denied':'err';scanning=false;if(b){b.textContent='همین حالا اسکن کن';b.disabled=false}render();if(manual)toast(scanErr==='denied'?'اجازه‌ی دسترسی داده نشد':'اسکن انجام نشد');return}
+  const songs=(res&&res.songs)||[],pm=new Map();
+  T.forEach(t=>{if(t.nat)pm.set(t.path,t)});
+  const seen=new Set();let added=0;
+  FOLD={};
+  for(const s of songs){
+    seen.add(s.path);
+    let t=pm.get(s.path);
+    if(!t){t=newTrack(s);T.push(t);pm.set(s.path,t);added++}
+    t.missing=false;
+    FOLD[t.folder]=(FOLD[t.folder]||0)+1;
+  }
+  let removed=0;
+  T.forEach(t=>{if(t.nat&&!seen.has(t.path)&&!t.missing){t.missing=true;removed++}});
+  applyHidden();applyOff(true);
+  scanning=false;
+  if(b){b.textContent='همین حالا اسکن کن';b.disabled=false}
+  try{drawScan()}catch(e){}
+  if(manual||added||removed)toast(manual?(songs.length+' آهنگ در '+Object.keys(FOLD).length+' پوشه'):(added?added+' آهنگ جدید':'کتابخانه به‌روز شد'));
+  loadArts();
+}
+function applyOff(quiet){
+  const off=new Set(settings.fOff||[]);
+  T.forEach(t=>{if(t.nat){t.off=off.has(t.folder);t.gone=!!(t.off||t.missing||t.del)}});
+  const cur=qi>=0?queue[qi]:null;
+  queue=queue.filter(id=>{const t=T[id];if(!t)return false;if(t.gone&&id!==cur){t.inq=false;return false}return true});
+  const qs=new Set(queue);
+  T.forEach(t=>{if(t.nat&&!t.gone&&!t.hidden&&!t.inq&&!qs.has(t.id)){queue.push(t.id);t.inq=true}else if(qs.has(t.id))t.inq=true});
+  qi=cur==null?-1:queue.indexOf(cur);
+  if(!quiet||true)render();
+}
+/* album art from MediaStore thumbnails (small, lazy, 3 at a time) */
+function loadArts(){
+  const P=RN();if(!P)return;
+  const seenA=new Set();artQ=[];
+  T.forEach(t=>{if(!t.nat||t.gone)return;const k=t.aid&&t.aid!=='0'?'a'+t.aid:'m'+t.mid;t.ak=k;if(ART[k]!==undefined){if(ART[k]&&!t.cover)t.cover=ART[k];return}if(!seenA.has(k)){seenA.add(k);artQ.push([k,t.mid])}});
+  const pump=async()=>{
+    while(artQ.length){
+      const [k,id]=artQ.shift();
+      try{const r=await P.thumb({id,size:160});ART[k]=r&&r.b?'data:image/jpeg;base64,'+r.b:''}catch(e){ART[k]=''}
+      if(ART[k])T.forEach(t=>{if(t.ak===k&&!t.cover)t.cover=ART[k]});
+      if(!artT){artT=setTimeout(()=>{artT=0;render()},900)}
+    }
+    artRun--;
+  };
+  while(artRun<3&&artQ.length){artRun++;pump()}
+}
+function bigArt(t){
+  const P=RN();if(!P||!t||!t.nat||t.big)return;t.big=1;
+  P.thumb({id:t.mid,size:640}).then(r=>{if(r&&r.b){t.cover='data:image/jpeg;base64,'+r.b;try{updateNow()}catch(e){}}}).catch(()=>{});
+}
+/* folder picker */
+function drawFold(){
+  const off=new Set(settings.fOff||[]);
+  const ks=Object.keys(FOLD).sort((a,b)=>lastSeg(a).localeCompare(lastSeg(b),'fa'));
+  $('#fBody').innerHTML=ks.length?ks.map(k=>`<div class="tg fr ${off.has(k)?'':'on'}" data-k="${esc(k)}"><span><b>${esc(lastSeg(k))}</b><small class="fsm">${FOLD[k]} آهنگ · ${esc(k)}</small></span><i></i></div>`).join(''):'<div class="hint">هنوز پوشه‌ای پیدا نشده. اول یه اسکن بزن.</div>';
+  $$('#fBody .tg').forEach(e=>e.onclick=()=>{
+    const k=e.dataset.k,o=new Set(settings.fOff||[]);
+    if(o.has(k))o.delete(k);else o.add(k);
+    settings.fOff=[...o];saveSet();e.classList.toggle('on',!o.has(k));
+    clearTimeout(drawFold._t);drawFold._t=setTimeout(()=>{applyOff();try{drawScan()}catch(e){}},250);
+  });
+}
+function openFold(){closeSheets();drawFold();openSheet('#shFold')}
+function foldAll(on){
+  settings.fOff=on?[]:Object.keys(FOLD);saveSet();applyOff();drawFold();try{drawScan()}catch(e){}
+}
+$('#fAll').onclick=()=>foldAll(true);
+$('#fNone').onclick=()=>foldAll(false);
+$('#scFold').onclick=openFold;
 
 function addFiles(files){
   files=[...files];
@@ -875,6 +976,11 @@ function render(){
   $('#q').style.display=searchOn?'block':'none';
   const L=$('#list'),q=searchOn?$('#q').value.trim().toLowerCase():'';
   if(!T.length){
+    if(NATIVE){
+      L.innerHTML=`<div class="empty"><div class="big">${svg(NOTE,64)}</div>${scanning?'در حال اسکن حافظه…':(scanErr==='denied'?'برای دیدن آهنگ‌ها باید اجازه‌ی دسترسی به موسیقی رو بدی.<br><small>اگه پنجره‌ی اجازه نیومد: تنظیمات گوشی ← برنامه‌ها ← Ronak ← مجوزها ← موسیقی و صدا</small>':'آهنگی توی حافظه پیدا نشد.')}<br>
+      <button class="btn" id="e3">اسکن حافظه</button><button class="btn" id="e1">انتخاب دستی آهنگ</button></div>`+FT;
+      $('#e3').onclick=()=>nativeScan(true);$('#e1').onclick=pickFiles;return;
+    }
     L.innerHTML=`<div class="empty"><div class="big">${svg(NOTE,64)}</div>هنوز آهنگی اضافه نکردی!<br>
     <button class="btn" id="e1">انتخاب آهنگ‌ها</button><button class="btn" id="e2">انتخاب پوشه</button>
     <br><small>آهنگ‌ها فقط روی گوشی خودت می‌مونن و جایی آپلود نمی‌شن.<br>اگه فقط یکی انتخاب می‌شه، چند بار انتخاب کن. آهنگ‌ها جمع می‌شن.</small></div>`+FT;
@@ -932,11 +1038,12 @@ function render(){
   else{
     const f=tab==='albums'?'album':tab==='artists'?'artist':'folder',g={};
     V().filter(match).forEach(t=>(g[t[f]]=g[t[f]]||[]).push(t));
-    html=`<div class="back-row" id="bk">→ بازگشت به کتابخانه</div>`+Object.keys(g).sort().map(k=>{const c=g[k].find(x=>x.cover)||g[k][0];
+    html=`<div class="back-row" id="bk">→ بازگشت به کتابخانه</div>`+(NATIVE&&tab==='folders'?`<div class="back-row" id="fPick">📂 انتخاب پوشه‌هایی که اسکن می‌شن</div>`:'')+Object.keys(g).sort().map(k=>{const c=g[k].find(x=>x.cover)||g[k][0];
       return `<div class="row" data-g="${esc(k)}" data-f="${f}"><div class="th" ${thumb(c)}>${c.cover?'':(tab==='folders'?I.folder:tab==='artists'?I.person:I.disc)}</div>
-      <div class="mt"><b>${esc(k)}</b><small>${g[k].length} آهنگ</small></div></div>`}).join('');
+      <div class="mt"><b>${esc(f==='folder'?lastSeg(k):k)}</b><small>${g[k].length} آهنگ${f==='folder'&&k.indexOf('/')>-1?' · '+esc(k):''}</small></div></div>`}).join('');
   }
   L.innerHTML=html+FT;
+  {const fp=$('#fPick');if(fp)fp.onclick=openFold}
   const bk=$('#bk');if(bk)bk.onclick=()=>{filter=null;libRoot=true;render()};
   const sb=$('#sortBtn');if(sb)sb.onclick=openSort;
   const pn=$('#plNew');if(pn)pn.onclick=()=>openPl(null);
@@ -1042,7 +1149,7 @@ function playIndex(i){
   qi=i;const t=T[queue[i]];
   {const k=t.key;hist=[k,...hist.filter(x=>x!==k)].slice(0,100);cnt[k]=(cnt[k]||0)+1;store.set('hist',hist);store.set('cnt',cnt)}
   initAudio();if(ac&&ac.state==='suspended')ac.resume();
-  audio.src=t.url;
+  audio.src=t.url;bigArt(t);
   if(fadeN){const n=ac.currentTime;fadeDown=false;fadeN.gain.cancelScheduledValues(n);fadeN.gain.setValueAtTime(settings.fade?0.0001:1,n);fadeN.gain.linearRampToValueAtTime(1,n+(settings.fade?2:.05))}
   audio.play().catch(()=>toast('پخش این فایل ممکن نشد'));
   updateNow();render();
@@ -1062,7 +1169,7 @@ function toggle(){
   audio.paused?audio.play():audio.pause();
 }
 audio.onended=()=>{if(stopAfter!==null&&queue[qi]===stopAfter){stopAfter=null;toast('پخش بعد از این آهنگ متوقف شد');return}next(true)};
-let errN=0;audio.addEventListener('error',()=>{if(!audio.src)return;errN++;toast('این فایل پخش نشد');if(errN<3&&queue.length>1)setTimeout(()=>next(false),900)});
+let errN=0;audio.addEventListener('error',()=>{if(!audio.src)return;{const t0=qi>=0?T[queue[qi]]:null;if(t0&&t0.nat&&!t0.alt&&t0.curl){t0.alt=1;t0.url=t0.curl;audio.src=t0.url;audio.play().catch(()=>{});return}}errN++;toast('این فایل پخش نشد');if(errN<3&&queue.length>1)setTimeout(()=>next(false),900)});
 audio.addEventListener('playing',()=>{errN=0});
 audio.addEventListener('play',()=>{lastTouch=Date.now();try{if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});
 const ICO_PLAY='<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
@@ -1648,10 +1755,10 @@ $$('#sleepOpts button').forEach(b=>b.onclick=()=>{
 let ov=store.get('ov',{}),lpf=0;
 const longed=()=>Date.now()-lpf<600;
 function qLine(t){
-  if(!t||!t.file)return '';
-  const ext=(t.file.name.match(/\.([^.]+)$/)||[])[1]||'',d=(qi>=0&&queue[qi]===t.id&&audio.duration)||t.dur;
+  if(!t||(!t.file&&!t.nat))return '';
+  const ext=((t.file?t.file.name:t.fname).match(/\.([^.]+)$/)||[])[1]||'',d=(qi>=0&&queue[qi]===t.id&&audio.duration)||t.dur;
   const fm=ext.toUpperCase();if(!d||!isFinite(d))return fm;
-  let kb=Math.round(t.file.size*8/d/1000);
+  let kb=Math.round((t.file?t.file.size:t.size)*8/d/1000);
   if(/^(mp3|m4a|aac|ogg|oga|opus|wma)$/i.test(ext)){const s=[64,96,128,160,192,224,256,320].find(v=>Math.abs(kb-v)/v<.05);if(s)kb=s}
   return fm+' · ~'+kb+' kbps';
 }
@@ -1662,7 +1769,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.med
 
 function showInfo(t){
   const d=(qi>=0&&queue[qi]===t.id&&audio.duration)||t.dur;
-  const rows=[['نام',t.title],['خواننده',t.artist],['آلبوم',t.album],['پوشه',t.folder],['مدت',fmt(d)],['حجم',t.file?(t.file.size/1048576).toFixed(1)+' MB':'-'],['کیفیت',qLine(t)||'-']];
+  const rows=[['نام',t.title],['خواننده',t.artist],['آلبوم',t.album],['پوشه',t.folder],['مدت',fmt(d)],['حجم',t.file?(t.file.size/1048576).toFixed(1)+' MB':t.nat?(t.size/1048576).toFixed(1)+' MB':'-'],['کیفیت',qLine(t)||'-']].concat(t.path?[['آدرس',t.path]]:[]);
   $('#infoBody').innerHTML=rows.map(r=>`<div class="kv"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('')+'<div class="chips" style="margin-top:12px"><button class="on" id="infoEdit">ویرایش تگ</button></div>';
   $('#infoEdit').onclick=()=>{closeSheets();openEdit(t)};
   openSheet('#shInfo');
@@ -1685,7 +1792,7 @@ $('#edReset').onclick=()=>{if(!edT)return;delete ov[edT.key];store.set('ov',ov);
 let pls=store.get('pls',[]);
 const SORTS=[['','پیش‌فرض'],['rand','بصورت تصادفی'],['rev','بصورت برعکس'],['title-a','عنوان - صعودی'],['title-d','عنوان - نزولی'],['file-a','نام فایل - صعودی'],['file-d','نام فایل - نزولی'],['path-a','آدرس فایل - صعودی'],['path-d','آدرس فایل - نزولی'],['folder-a','نام پوشه - صعودی'],['folder-d','نام پوشه - نزولی'],['fpath-a','آدرس پوشه - صعودی'],['fpath-d','آدرس پوشه - نزولی']];
 const fcmp=(a,b)=>String(a).localeCompare(String(b),'fa',{numeric:true,sensitivity:'base'});
-const SKEY={title:t=>t.title,file:t=>t.file?t.file.name:t.fn,path:t=>t.file&&t.file.webkitRelativePath||(t.folder+'/'+(t.file?t.file.name:t.fn)),folder:t=>String(t.folder).split('/').pop(),fpath:t=>t.folder};
+const SKEY={title:t=>t.title,file:t=>t.file?t.file.name:(t.fname||t.fn),path:t=>t.path||t.file&&t.file.webkitRelativePath||(t.folder+'/'+(t.file?t.file.name:t.fn)),folder:t=>String(t.folder).split('/').pop(),fpath:t=>t.folder};
 function sortWith(arr,k,seed){
   if(!k)return arr;
   if(k==='rev')return arr.slice().reverse();
@@ -1758,7 +1865,7 @@ function openSpd(){
   openSheet('#shSpd');
 }
 async function shareTrk(t){
-  try{if(t.file&&navigator.canShare&&navigator.canShare({files:[t.file]})){await navigator.share({files:[t.file],title:t.title});return}
+  try{if(t.nat&&!t.file){const b=await (await fetch(t.url)).blob(),f=new File([b],t.fname||'song.mp3',{type:b.type||'audio/mpeg'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:t.title});return}}if(t.file&&navigator.canShare&&navigator.canShare({files:[t.file]})){await navigator.share({files:[t.file],title:t.title});return}
     if(navigator.share){await navigator.share({title:t.title,text:t.title+' - '+t.artist});return}}catch(e){if(e&&e.name==='AbortError')return}
   toast('اشتراک‌گذاری روی این دستگاه پشتیبانی نمی‌شه');
 }
@@ -1802,8 +1909,8 @@ function trkAct(k,t){
   else if(k==='info')showInfo(t);
   else if(k==='artist'||k==='album'||k==='folder'){filter={f:k,v:t[k]};tab='songs';libRoot=false;view='library';searchOn=false;closePlayer();render()}
   else if(k==='del'){
-    if(curId===t.id){const was=qi;t.gone=true;queue=queue.filter(id=>id!==t.id);if(queue.length)playIndex(Math.min(was,queue.length-1));else{audio.pause();audio.removeAttribute('src');qi=-1;closePlayer();$('#mini').style.display='none';render()}toast('از لیست حذف شد (فایل پاک نشد)');return}
-    t.gone=true;queue=queue.filter(id=>id!==t.id);qi=curId==null?-1:queue.indexOf(curId);render();toast('از لیست حذف شد (فایل پاک نشد)');
+    if(curId===t.id){const was=qi;t.gone=true;t.del=true;queue=queue.filter(id=>id!==t.id);if(queue.length)playIndex(Math.min(was,queue.length-1));else{audio.pause();audio.removeAttribute('src');qi=-1;closePlayer();$('#mini').style.display='none';render()}toast('از لیست حذف شد (فایل پاک نشد)');return}
+    t.gone=true;t.del=true;queue=queue.filter(id=>id!==t.id);qi=curId==null?-1:queue.indexOf(curId);render();toast('از لیست حذف شد (فایل پاک نشد)');
   }
 }
 (()=>{const L=$('#list');let t=0,x=0,y=0,id=null;
@@ -2079,6 +2186,11 @@ function goBackStep(){
   try{Capacitor.Plugins.App.minimizeApp()}catch(e){}
 }
 try{if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',goBackStep)}catch(e){}
+if(NATIVE){
+  setTimeout(()=>nativeScan(false),400);
+  let lastSc=Date.now();
+  try{Capacitor.Plugins.App.addListener('appStateChange',st=>{if(st&&st.isActive&&Date.now()-lastSc>30000){lastSc=Date.now();nativeScan(false)}})}catch(e){}
+}
 
 /* sliders inside sheets/settings: vertical swipe scrolls instead of changing value; only the thumb drags */
 (function(){let st=null;
