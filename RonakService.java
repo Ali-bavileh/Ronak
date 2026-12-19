@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
@@ -27,6 +28,8 @@ public class RonakService extends Service {
     private String title = "", artist = "";
     private boolean playing = false;
     private Bitmap cover;
+    private boolean showCover = true, btns = true, dismiss = false;
+    private String lock = "full";
 
     @Override
     public void onCreate() {
@@ -73,12 +76,24 @@ public class RonakService extends Service {
          .setContentText(artist)
          .setContentIntent(content)
          .setOngoing(playing)
-         .setVisibility(Notification.VISIBILITY_PUBLIC)
-         .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous, "قبلی", act("prev", 1)).build())
-         .addAction(new Notification.Action.Builder(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "توقف" : "پخش", act(playing ? "pause" : "play", 2)).build())
-         .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "بعدی", act("next", 3)).build())
-         .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
-        if (cover != null) b.setLargeIcon(cover);
+         .setVisibility("hide".equals(lock) ? Notification.VISIBILITY_SECRET
+             : "nocover".equals(lock) ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC);
+        Notification.MediaStyle st = new Notification.MediaStyle().setMediaSession(session.getSessionToken());
+        if (btns) {
+            b.addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous, "قبلی", act("prev", 1)).build())
+             .addAction(new Notification.Action.Builder(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "توقف" : "پخش", act(playing ? "pause" : "play", 2)).build())
+             .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "بعدی", act("next", 3)).build());
+            st.setShowActionsInCompactView(0, 1, 2);
+        }
+        b.setStyle(st);
+        if (cover != null && showCover) b.setLargeIcon(cover);
+        if ("nocover".equals(lock)) {
+            Notification.Builder pb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+            pb.setSmallIcon(android.R.drawable.ic_media_play)
+              .setContentTitle(title.isEmpty() ? "روناک" : title)
+              .setContentText(artist);
+            b.setPublicVersion(pb.build());
+        }
         return b.build();
     }
 
@@ -94,6 +109,11 @@ public class RonakService extends Service {
                 title = intent.getStringExtra("title");
                 artist = intent.getStringExtra("artist");
                 playing = intent.getBooleanExtra("playing", false);
+                showCover = intent.getBooleanExtra("showCover", true);
+                btns = intent.getBooleanExtra("btns", true);
+                dismiss = intent.getBooleanExtra("dismiss", false);
+                String lk = intent.getStringExtra("lock");
+                lock = lk == null ? "full" : lk;
                 String cv = intent.getStringExtra("cover");
                 cover = null;
                 if (cv != null && cv.length() > 20) {
@@ -103,6 +123,18 @@ public class RonakService extends Service {
                         cover = BitmapFactory.decodeByteArray(d, 0, d.length);
                     } catch (Exception e) {}
                 }
+                try {
+                    MediaMetadata.Builder mb = new MediaMetadata.Builder();
+                    if (!"hide".equals(lock)) {
+                        mb.putString(MediaMetadata.METADATA_KEY_TITLE, title);
+                        mb.putString(MediaMetadata.METADATA_KEY_ARTIST, artist);
+                        if (cover != null && showCover && "full".equals(lock))
+                            mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
+                    } else {
+                        mb.putString(MediaMetadata.METADATA_KEY_TITLE, "روناک");
+                    }
+                    session.setMetadata(mb.build());
+                } catch (Exception e) {}
                 session.setPlaybackState(new PlaybackState.Builder()
                     .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                     .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
@@ -112,7 +144,14 @@ public class RonakService extends Service {
                 Notification n = build();
                 if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
                 else startForeground(ID, n);
-                if (!playing) stopForeground(false);
+                if (!playing) {
+                    if (dismiss) {
+                        stopForeground(true);
+                        ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(ID);
+                        return START_NOT_STICKY;
+                    }
+                    stopForeground(false);
+                }
                 ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, n);
             }
         }

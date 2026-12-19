@@ -6,6 +6,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ContentUris;
+import androidx.annotation.RequiresApi;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -36,6 +44,8 @@ import java.util.concurrent.Executors;
 )
 public class RonakNativePlugin extends Plugin {
     private BroadcastReceiver receiver;
+    private BroadcastReceiver noisyReceiver;
+    private AudioDeviceCallback devCb;
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
 
     @Override
@@ -52,6 +62,131 @@ public class RonakNativePlugin extends Plugin {
         };
         IntentFilter f = new IntentFilter(RonakService.ACTION_EVENT);
         ContextCompat.registerReceiver(getContext(), receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+
+        // headphones unplugged / bluetooth dropped -> JS decides whether to pause
+        noisyReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                JSObject o = new JSObject();
+                o.put("a", "noisy");
+                notifyListeners("dev", o, false);
+            }
+        };
+        ContextCompat.registerReceiver(getContext(), noisyReceiver,
+            new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_EXPORTED);
+
+        if (Build.VERSION.SDK_INT >= 23) regDevCb();
+    }
+
+    @RequiresApi(23)
+    private void regDevCb() {
+        // external output connected / disconnected
+        try {
+            AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            devCb = new AudioDeviceCallback() {
+                @Override
+                public void onAudioDevicesAdded(AudioDeviceInfo[] list) {
+                    for (AudioDeviceInfo d : list) {
+                        if (d.isSink() && isExternal(d.getType())) {
+                            JSObject o = new JSObject();
+                            o.put("a", "added");
+                            o.put("n", d.getProductName() == null ? "" : d.getProductName().toString());
+                            notifyListeners("dev", o, false);
+                            break;
+                        }
+                    }
+                }
+            };
+            am.registerAudioDeviceCallback(devCb, new Handler(Looper.getMainLooper()));
+        } catch (Exception e) {}
+    }
+
+    private static boolean isExternal(int t) {
+        return t == 3 || t == 4 || t == 7 || t == 8 || t == 11 || t == 22 || t == 26 || t == 27;
+    }
+
+    private static String typeName(int t) {
+        switch (t) {
+            case 2: return "اسپیکر گوشی";
+            case 3: case 4: return "هدفون سیمی";
+            case 7: case 8: case 26: case 27: return "بلوتوث";
+            case 11: case 22: return "USB";
+            case 9: return "HDMI";
+            default: return null;
+        }
+    }
+
+    @PluginMethod
+    public void devices(PluginCall call) {
+        JSArray arr = new JSArray();
+        if (Build.VERSION.SDK_INT >= 23) try {
+            AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                String tn = typeName(d.getType());
+                if (tn == null) continue;
+                JSObject o = new JSObject();
+                o.put("n", d.getProductName() == null ? "" : d.getProductName().toString());
+                o.put("t", tn);
+                arr.put(o);
+            }
+        } catch (Exception e) {}
+        JSObject ret = new JSObject();
+        ret.put("list", arr);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openSys(PluginCall call) {
+        String what = call.getString("what", "");
+        Context c = getContext();
+        try {
+            Intent i = null;
+            if ("battery".equals(what)) {
+                i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            } else if ("app".equals(what)) {
+                i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
+            } else if ("output".equals(what)) {
+                try {
+                    Intent p = new Intent("com.android.settings.panel.action.MEDIA_OUTPUT");
+                    p.putExtra("com.android.settings.panel.extra.PACKAGE_NAME", c.getPackageName());
+                    p.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    c.startActivity(p);
+                    call.resolve();
+                    return;
+                } catch (Exception e1) {
+                    try {
+                        if (Build.VERSION.SDK_INT < 29) throw new Exception("old");
+                        Intent p = new Intent("android.settings.panel.action.VOLUME");
+                        p.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        c.startActivity(p);
+                        call.resolve();
+                        return;
+                    } catch (Exception e2) {
+                        i = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+                    }
+                }
+            }
+            if (i == null) { call.reject("what"); return; }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    @PluginMethod
+    public void batteryOk(PluginCall call) {
+        JSObject ret = new JSObject();
+        boolean ok = false;
+        try {
+            if (Build.VERSION.SDK_INT >= 23) {
+                PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+                ok = pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+            } else ok = true;
+        } catch (Exception e) {}
+        ret.put("ok", ok);
+        call.resolve(ret);
     }
 
     @PluginMethod
@@ -70,6 +205,10 @@ public class RonakNativePlugin extends Plugin {
         i.putExtra("artist", call.getString("artist", ""));
         i.putExtra("playing", call.getBoolean("playing", false));
         i.putExtra("cover", call.getString("cover", ""));
+        i.putExtra("showCover", call.getBoolean("showCover", true));
+        i.putExtra("btns", call.getBoolean("btns", true));
+        i.putExtra("dismiss", call.getBoolean("dismiss", false));
+        i.putExtra("lock", call.getString("lock", "full"));
         try {
             if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
             else getContext().startService(i);
@@ -190,6 +329,8 @@ public class RonakNativePlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         try { pool.shutdownNow(); } catch (Exception e) {}
+        try { getContext().unregisterReceiver(noisyReceiver); } catch (Exception e) {}
+        try { ((AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE)).unregisterAudioDeviceCallback(devCb); } catch (Exception e) {}
         try { getContext().unregisterReceiver(receiver); } catch (Exception e) {}
         getContext().stopService(new Intent(getContext(), RonakService.class));
     }
