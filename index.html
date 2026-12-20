@@ -482,6 +482,35 @@ body[data-nav=pill] #shMenu{bottom:calc(var(--navh) + 4px)!important}
 body[data-nav=pill] nav#nav button.on::before,body:not([data-nav=pill]) nav#nav button.on::before{display:none}
 
 /* v7 additions */
+/* landscape */
+@media (orientation:landscape) and (max-height:520px){
+:root{--navh:46px}
+body[data-nav=pill]{--navh:calc(env(safe-area-inset-bottom) + 56px)}
+nav#nav{padding:2px 4px calc(env(safe-area-inset-bottom) + 2px);font-size:0}
+nav#nav button{font-size:0;padding:3px 0}
+body[data-nav=pill] nav#nav{padding:4px 6px;bottom:calc(env(safe-area-inset-bottom) + 4px);left:auto;right:auto;width:min(520px,70vw);margin:0 auto;inset-inline:0}
+header{padding-top:6px;padding-bottom:2px}
+.lib-grid{grid-template-columns:repeat(4,1fr)}
+.lib-hero{display:none}
+#mini{bottom:calc(var(--navh) + 4px)}
+#full:not(.bgv):not(.imm){display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);column-gap:22px;align-content:center;grid-auto-rows:min-content;padding:2px 22px 4px}
+#full:not(.bgv):not(.imm){--ls:min(36vw,calc(100vh - var(--navh) - 56px))}
+#full:not(.bgv):not(.imm) .fh{grid-column:1/3;grid-row:1;min-height:30px}
+#full:not(.bgv):not(.imm) #stage{grid-column:1;grid-row:2/8;width:min(100%,calc(100vh - var(--navh) - 56px));height:auto;aspect-ratio:1;margin:0 auto;align-self:center}
+#full:not(.bgv):not(.imm) .ti{grid-column:2;grid-row:2;margin-top:4px}
+#full:not(.bgv):not(.imm) .ti b{font-size:18px}
+#full:not(.bgv):not(.imm) .qrow{grid-column:2;grid-row:3;margin-top:2px}
+#full:not(.bgv):not(.imm) .act{grid-column:2;grid-row:4;margin:2px 0}
+#full:not(.bgv):not(.imm) .seek{grid-column:2;grid-row:5;margin:2px 0}
+#full:not(.bgv):not(.imm) .ctl{grid-column:2;grid-row:6;margin:2px 0}
+#full:not(.bgv):not(.imm) .tools{grid-column:2;grid-row:7;margin-top:2px}
+#full.bgv #cover,#full.bgv #stage{width:min(34vh,40vw)!important;height:min(34vh,40vw)!important}
+#vzChip{transform:scale(.68);transform-origin:50% 0}
+.sheet{max-height:92vh}
+#setPage,#eqPage,#bgPage{padding-top:8px}
+#bgPrev{height:240px;width:135px}
+}
+
 #appbg{position:absolute;inset:0;z-index:-1;overflow:hidden;display:none;pointer-events:none}
 #appbg div{position:absolute;inset:-30px;background-size:cover;background-position:center}
 body.abg #appbg{display:block}
@@ -496,6 +525,7 @@ body.abg header{background:transparent}
 .sk input[type=range]{position:absolute;left:0;top:0;width:100%}
 #skc{position:absolute;left:0;top:0;width:100%;height:28px;pointer-events:none;display:none}
 .seek.wv #skc{display:block}
+.seek.bars input[type=range]::-webkit-slider-thumb{opacity:0}
 .seek.wv input[type=range]::-webkit-slider-runnable-track,body[data-theme] .seek.wv input[type=range]::-webkit-slider-runnable-track{background:transparent!important}
 .seek.wv input[type=range]::-moz-range-track{background:transparent!important}
 .seek.wv input[type=range]::-moz-range-progress{background:transparent!important}
@@ -1280,7 +1310,7 @@ audio.onended=()=>{if(stopAfter!==null&&queue[qi]===stopAfter){stopAfter=null;to
 let errN=0;audio.addEventListener('error',()=>{if(!audio.src)return;{const t0=qi>=0?T[queue[qi]]:null;if(t0&&t0.nat&&!t0.alt&&t0.curl){t0.alt=1;t0.url=t0.curl;audio.src=t0.url;audio.play().catch(()=>{});return}}errN++;toast('این فایل پخش نشد');if(errN<3&&queue.length>1)setTimeout(()=>next(false),900)});
 audio.addEventListener('playing',()=>{errN=0});
 audio.addEventListener('play',()=>{lastTouch=Date.now();try{if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});
-const WHY={user:'خودت (دکمه یا اعلان)',end:'تموم شدن صف',noisy:'قطع شدن خروجی صدا',sleep:'تایمر خواب',clear:'پاک کردن لیست',unexp:'ناگهانی (سیستم یا برنامه‌ی دیگه)',killed:'برنامه وسط پخش بسته شد (سیستم یا خودت)',err:'خطا در فایل',ended:'تموم شدن آهنگ'};
+const WHY={user:'خودت (دکمه یا اعلان)',end:'تموم شدن صف',noisy:'قطع شدن خروجی صدا',sleep:'تایمر خواب',clear:'پاک کردن لیست',focus:'تماس یا برنامه‌ی دیگه صدا رو گرفت',unexp:'ناگهانی (سیستم یا برنامه‌ی دیگه)',killed:'برنامه وسط پخش بسته شد (سیستم یا خودت)',err:'خطا در فایل',ended:'تموم شدن آهنگ'};
 let stopLog=store.get('stopLog',[]);
 function logStop(why,extra){if(why==='user'&&stopLog[0]&&stopLog[0].w==='user')stopLog.shift();const t=queue[qi]!=null?T[queue[qi]]:null;stopLog.unshift(Object.assign({t:Date.now(),w:why,n:t?t.title:'',h:document.hidden?1:0,r:0},extra||{}));stopLog=stopLog.slice(0,8);store.set('stopLog',stopLog);return stopLog[0]}
 function tryResume(ent){clearTimeout(rsT);if(settings.autoResume===false||rsN>=3)return;const d=[2000,5000,10000][rsN++],st=Date.now();rsT=setTimeout(()=>{if(!audio.paused||intentT>st-1||qi<0)return;if(ent)ent.r=(ent.r||0)+1,store.set('stopLog',stopLog);audio.play().catch(()=>tryResume(ent))},d)}
@@ -1314,21 +1344,32 @@ audio.ontimeupdate=()=>{
   else if(fadeDown&&fadeN&&ac&&(d-c>=3.3||!settings.fade)){fadeDown=false;fadeN.gain.cancelScheduledValues(ac.currentTime);fadeN.gain.setTargetAtTime(1,ac.currentTime,.05)}
 };
 $('#tCur').onclick=()=>{showRem=!showRem;audio.ontimeupdate()};
-const EQB=[[2,5],[6,16],[17,46],[47,162],[163,465]],eqLv=[0,0,0,0,0],eqMx=[60,60,60,60,60];let eqBuf=null;
+const EQB=[[2,5],[6,16],[17,46],[47,162],[163,465]],EQW=[1,1.08,1.2,1.4,1.75],eqLv=[0,0,0,0,0];let eqBuf=null;
 function eqLoop(){requestAnimationFrame(eqLoop);
   if(document.hidden||audio.paused||!an)return;
   const els=document.querySelectorAll('.eqm');if(!els.length)return;
   if(!eqBuf||eqBuf.length!==an.frequencyBinCount)eqBuf=new Uint8Array(an.frequencyBinCount);
   an.getByteFrequencyData(eqBuf);
-  for(let b=0;b<5;b++){const[a,z]=EQB[b];let m=0,n=0;for(let i=a;i<=z&&i<eqBuf.length;i++){m+=eqBuf[i];n++}m=n?m/n:0;
-    eqMx[b]=Math.max(m,eqMx[b]*.995,40);let v=Math.pow(Math.min(1,m/eqMx[b]),1.5);
-    eqLv[b]+=(v-eqLv[b])*(v>eqLv[b]?.6:.16)}
-  els.forEach(e=>{const c=e.children;for(let b=0;b<5&&b<c.length;b++)c[b].style.transform='scaleY('+(.14+.86*eqLv[b]).toFixed(3)+')'})}
+  const sens=Math.max(.3,Math.min(2.2,vzVal('vzSens')/100));
+  for(let k=0;k<5;k++){const[a,z]=EQB[k];let m=0,n=0;for(let i=a;i<=z&&i<eqBuf.length;i++){m+=eqBuf[i];n++}m=n?m/n*EQW[k]:0;
+    let v=Math.pow(Math.max(0,Math.min(1,(m-(125-sens*20))/(95/sens))),1.9);
+    eqLv[k]+=(v-eqLv[k])*(v>eqLv[k]?.55:.14)}
+  els.forEach(e=>{const c=e.children;for(let k=0;k<5&&k<c.length;k++)c[k].style.transform='scaleY('+(.14+.86*eqLv[k]).toFixed(3)+')'})}
 requestAnimationFrame(eqLoop);
+const WAVE={},WN=96;let wavePend=0;
+function pseudoPeaks(id){let x=(id+7)*2654435761>>>0,r=()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296},o=[],p=.5;for(let i=0;i<WN;i++){p=p*.6+r()*.4+(Math.sin(i/9+id)*.08);o.push(Math.max(.12,Math.min(1,p*1.25)))}return o}
+function wavePeaks(){const id=queue[qi];if(id==null)return pseudoPeaks(0);const w=WAVE[id];if(w)return w;if(!wavePend||wavePend!==id)calcWave(id);return pseudoPeaks(id)}
+async function calcWave(id){const t=T[id];if(!t||!t.url||wavePend)return;wavePend=id;
+  try{const r=await fetch(t.url);const len=+r.headers.get('content-length')||0;if(len>45e6)throw 0;const ab=await r.arrayBuffer();
+    const oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,8000),buf=await oc.decodeAudioData(ab);
+    const d=buf.getChannelData(0),step=Math.floor(d.length/WN)||1,o=[];let mx=0.0001;
+    for(let i=0;i<WN;i++){let m=0;const a0=i*step,z=Math.min(d.length,a0+step);for(let j=a0;j<z;j+=3){const v=Math.abs(d[j]);if(v>m)m=v}o.push(m);if(m>mx)mx=m}
+    WAVE[id]=o.map(v=>Math.max(.1,Math.pow(v/mx,.8)))}catch(e){WAVE[id]=pseudoPeaks(id)}
+  wavePend=0}
 const skC=$('#skc'),skX=skC.getContext('2d');let skAmp=0,skCol='#ff8a00',skN=0;
 function skDraw(ts){requestAnimationFrame(skDraw);
-  const wv=settings.seekStyle!=='plain';
-  const sk=$('.seek');if(sk)sk.classList.toggle('wv',wv);
+  const ss=settings.seekStyle||'wave',wv=ss!=='plain';
+  const sk=$('.seek');if(sk){sk.classList.toggle('wv',wv);sk.classList.toggle('bars',ss==='bars')}
   if(!wv||document.hidden||!$('#full').classList.contains('open'))return;
   const w=skC.clientWidth,h=28,dpr=Math.min(2,window.devicePixelRatio||1);
   if(!w)return;
@@ -1337,6 +1378,10 @@ function skDraw(ts){requestAnimationFrame(skDraw);
   const light=document.body.dataset.theme==='light';
   const pl=!audio.paused;skAmp+=((pl?4.2:0)-skAmp)*.12;
   const pr=Math.max(0,Math.min(1,$('#seek').value/1000)),x0=9,xe=9+pr*(w-18);
+  if(ss==='bars'){const pk=wavePeaks(),bw=2.4,gp=2.4,nb=Math.max(10,Math.floor((w-18)/(bw+gp)));skX.setTransform(dpr,0,0,dpr,0,0);skX.clearRect(0,0,w,h);skX.lineCap='round';
+    for(let i=0;i<nb;i++){const x=9+i*(bw+gp)+bw/2,v=pk[Math.min(pk.length-1,Math.floor(i/nb*pk.length))],hh=3+v*20;
+      skX.strokeStyle=(x<=xe)?skCol:(light?'#cfd3dc':'#5a5a66');skX.lineWidth=bw;skX.beginPath();skX.moveTo(x,h/2-hh/2);skX.lineTo(x,h/2+hh/2);skX.stroke()}
+    return}
   skX.setTransform(dpr,0,0,dpr,0,0);skX.clearRect(0,0,w,h);skX.lineCap='round';skX.lineJoin='round';
   skX.lineWidth=4;skX.strokeStyle=light?'#cfd3dc':'#454550';
   skX.beginPath();skX.moveTo(xe,h/2);skX.lineTo(w-9,h/2);skX.stroke();
@@ -1915,7 +1960,7 @@ const PAGES={
    <div class="lbl">پس‌زمینه‌ی صفحه‌ی پخش</div><div class="chips">${chH(BGS,settings.bg,'data-bg')}</div>
    ${myBg?'<div class="chips"><button id="bgDel">حذف عکس</button></div>':''}
    <div class="hint">پس‌زمینه‌ی «عکس من» از عکس‌های خودت ساخته می‌شه و فقط روی همین دستگاه می‌مونه.</div>
-   <div class="lbl">نوار زمان آهنگ</div><div class="chips">${chH([['wave','موجی'],['plain','ساده']],settings.seekStyle||'wave','data-sk')}</div>
+   <div class="lbl">نوار زمان آهنگ</div><div class="chips">${chH([['wave','موجی'],['bars','شکل موج'],['plain','ساده']],settings.seekStyle||'wave','data-sk')}</div>
    ${settings.bg==='mine'&&myBg?'<button class="srow" id="bgSet"><span class="ic">🖼</span>تنظیم پس‌زمینه‌ی من (رنگ، شفافیت، تاری)</button>':''}
    <div class="lbl">شکل نوار پایین</div><div class="chips">${chH([['flat','تخت'],['pill','قرص شناور']],settings.nav||'flat','data-nv')}</div>
    <div class="lbl">مدل ویژوالایزر</div><div class="chips viz-strip">${VMODES.map((n,i)=>`<button data-vz="${i}" class="${settings.viz===i?'on':''}">${n}</button>`).join('')}</div>`
@@ -2428,8 +2473,12 @@ var q=0;new MutationObserver(function(){clearTimeout(q);q=setTimeout(lab,300)}).
   });
   N.addListener('action',function(e){
     try{
-      if(e.a==='play')audio.play();
-      else if(e.a==='pause')audio.pause();
+      if(e.a==='play'){window.__fp=0;audio.play()}
+      else if(e.a==='pause'){window.__fp=0;audio.pause()}
+      else if(e.a==='fpause'){if(!audio.paused){window.__fp=1;audio.pause('focus')}}
+      else if(e.a==='fgain'){if(window.__fp){window.__fp=0;audio.play().catch(function(){})}}
+      else if(e.a==='floss'){window.__fp=0;if(!audio.paused)audio.pause('focus')}
+      else if(e.a==='close'){window.__fp=0;audio.pause('user');try{N.stop()}catch(x){}}
       else if(e.a==='next')next(false);
       else if(e.a==='prev')prev();
       else if(e.a==='seek'&&e.pos>=0&&audio.duration)audio.currentTime=Math.min(audio.duration,e.pos/1000);
