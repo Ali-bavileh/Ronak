@@ -57,6 +57,8 @@ public class RonakNativePlugin extends Plugin {
                 if (a == null) return;
                 JSObject o = new JSObject();
                 o.put("a", a);
+                long ps = i.getLongExtra("pos", -1);
+                if (ps >= 0) o.put("pos", ps);
                 notifyListeners("action", o, true);
             }
         };
@@ -209,6 +211,9 @@ public class RonakNativePlugin extends Plugin {
         i.putExtra("btns", call.getBoolean("btns", true));
         i.putExtra("dismiss", call.getBoolean("dismiss", false));
         i.putExtra("lock", call.getString("lock", "full"));
+        i.putExtra("pos", (long) (call.getDouble("pos", 0.0).doubleValue()));
+        i.putExtra("dur", (long) (call.getDouble("dur", 0.0).doubleValue()));
+        i.putExtra("fav", call.getBoolean("fav", false));
         try {
             if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
             else getContext().startService(i);

@@ -14,6 +14,7 @@ import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.util.Base64;
@@ -30,6 +31,8 @@ public class RonakService extends Service {
     private Bitmap cover;
     private boolean showCover = true, btns = true, dismiss = false;
     private String lock = "full";
+    private long pos = 0, dur = 0;
+    private boolean fav = false;
 
     @Override
     public void onCreate() {
@@ -45,6 +48,8 @@ public class RonakService extends Service {
             @Override public void onPause() { send("pause"); }
             @Override public void onSkipToNext() { send("next"); }
             @Override public void onSkipToPrevious() { send("prev"); }
+            @Override public void onSeekTo(long p) { sendPos("seek", p); }
+            @Override public void onCustomAction(String action, Bundle extras) { if ("fav".equals(action)) send("fav"); }
         });
         session.setActive(true);
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -55,6 +60,14 @@ public class RonakService extends Service {
         Intent i = new Intent(ACTION_EVENT);
         i.setPackage(getPackageName());
         i.putExtra("a", a);
+        sendBroadcast(i);
+    }
+
+    private void sendPos(String a, long p) {
+        Intent i = new Intent(ACTION_EVENT);
+        i.setPackage(getPackageName());
+        i.putExtra("a", a);
+        i.putExtra("pos", p);
         sendBroadcast(i);
     }
 
@@ -71,7 +84,9 @@ public class RonakService extends Service {
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent content = PendingIntent.getActivity(this, 0, open, fl);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
-        b.setSmallIcon(android.R.drawable.ic_media_play)
+        int small = getResources().getIdentifier("ic_stat_ronak", "drawable", getPackageName());
+        if (small == 0) small = android.R.drawable.ic_media_play;
+        b.setSmallIcon(small)
          .setContentTitle(title.isEmpty() ? "روناک" : title)
          .setContentText(artist)
          .setContentIntent(content)
@@ -89,7 +104,7 @@ public class RonakService extends Service {
         if (cover != null && showCover) b.setLargeIcon(cover);
         if ("nocover".equals(lock)) {
             Notification.Builder pb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
-            pb.setSmallIcon(android.R.drawable.ic_media_play)
+            pb.setSmallIcon(small)
               .setContentTitle(title.isEmpty() ? "روناک" : title)
               .setContentText(artist);
             b.setPublicVersion(pb.build());
@@ -112,6 +127,9 @@ public class RonakService extends Service {
                 showCover = intent.getBooleanExtra("showCover", true);
                 btns = intent.getBooleanExtra("btns", true);
                 dismiss = intent.getBooleanExtra("dismiss", false);
+                pos = intent.getLongExtra("pos", 0);
+                dur = intent.getLongExtra("dur", 0);
+                fav = intent.getBooleanExtra("fav", false);
                 String lk = intent.getStringExtra("lock");
                 lock = lk == null ? "full" : lk;
                 String cv = intent.getStringExtra("cover");
@@ -128,17 +146,21 @@ public class RonakService extends Service {
                     if (!"hide".equals(lock)) {
                         mb.putString(MediaMetadata.METADATA_KEY_TITLE, title);
                         mb.putString(MediaMetadata.METADATA_KEY_ARTIST, artist);
-                        if (cover != null && showCover && "full".equals(lock))
-                            mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
+                        // cover goes only to the notification (small thumbnail); art in the session makes the system card draw it huge
+                        if (dur > 0) mb.putLong(MediaMetadata.METADATA_KEY_DURATION, dur);
                     } else {
                         mb.putString(MediaMetadata.METADATA_KEY_TITLE, "روناک");
                     }
                     session.setMetadata(mb.build());
                 } catch (Exception e) {}
-                session.setPlaybackState(new PlaybackState.Builder()
-                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
-                    .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
-                    .build());
+                PlaybackState.Builder pbs = new PlaybackState.Builder()
+                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
+                    .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, pos, 1f);
+                if (!"hide".equals(lock)) {
+                    pbs.addCustomAction(new PlaybackState.CustomAction.Builder("fav", fav ? "حذف از علاقه‌مندی" : "علاقه‌مندی",
+                        fav ? android.R.drawable.btn_star_big_on : android.R.drawable.btn_star_big_off).build());
+                }
+                session.setPlaybackState(pbs.build());
                 if (playing && !wl.isHeld()) wl.acquire();
                 if (!playing && wl.isHeld()) wl.release();
                 Notification n = build();
