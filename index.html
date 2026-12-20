@@ -811,7 +811,7 @@ const store={get(k,d){try{const v=localStorage.getItem('rp_'+k);return v?JSON.pa
 const T=[]; let queue=[],qi=-1,shuffle=false,repeat=0;
 let tab='songs',filter=null,favs=new Set(store.get('favs',[]));
 hist=store.get('hist',[]);cnt=store.get('cnt',{});
-const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:true};
+const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:false};
 let settings=Object.assign({},DEFAULTS,store.get('set',{}));if(settings.theme==='light')settings.theme='graphite';
 let myBg=store.get('mybg',null);
 const audio=new Audio(); audio.preload='auto';
@@ -1315,13 +1315,14 @@ audio.addEventListener('play',()=>{lastTouch=Date.now();try{if(ac&&ac.state==='s
 const WHY={user:'خودت (دکمه یا اعلان)',end:'تموم شدن صف',noisy:'قطع شدن خروجی صدا',sleep:'تایمر خواب',clear:'پاک کردن لیست',focus:'تماس یا برنامه‌ی دیگه صدا رو گرفت',unexp:'ناگهانی (سیستم یا برنامه‌ی دیگه)',killed:'برنامه وسط پخش بسته شد (سیستم یا خودت)',err:'خطا در فایل',ended:'تموم شدن آهنگ'};
 let stopLog=store.get('stopLog',[]);
 function logStop(why,extra){if(why==='user'&&stopLog[0]&&stopLog[0].w==='user')stopLog.shift();const t=queue[qi]!=null?T[queue[qi]]:null;stopLog.unshift(Object.assign({t:Date.now(),w:why,n:t?t.title:'',h:document.hidden?1:0,r:0},extra||{}));stopLog=stopLog.slice(0,8);store.set('stopLog',stopLog);return stopLog[0]}
-function tryResume(ent){clearTimeout(rsT);if(settings.autoResume===false||rsN>=3)return;const d=[2000,5000,10000][rsN++],st=Date.now();rsT=setTimeout(()=>{if(!audio.paused||intentT>st-1||qi<0)return;if(ent)ent.r=(ent.r||0)+1,store.set('stopLog',stopLog);audio.play().catch(()=>tryResume(ent))},d)}
+function tryResume(ent){clearTimeout(rsT);if(settings.autoResume!==true||rsN>=3)return;const d=[2000,5000,10000][rsN++],st=Date.now();rsT=setTimeout(()=>{if(!audio.paused||intentT>st-1||qi<0||window.__busy||window.__fp)return;if(ent)ent.r=(ent.r||0)+1,store.set('stopLog',stopLog);audio.play().catch(()=>tryResume(ent))},d)}
 audio.addEventListener('pause',()=>{
   if(audio.ended){return}
   if(Date.now()-intentT<1500){logStop(intentW==='load'?'user':intentW);return}
   if(qi<0||!audio.src)return;
   const e=logStop('unexp');tryResume(e);
 });
+audio.addEventListener('play',()=>{window.__fp=0});
 audio.addEventListener('playing',()=>{clearTimeout(rsOk);rsOk=setTimeout(()=>{if(!audio.paused)rsN=0},20000)});
 {const hb=store.get('hb',null);if(hb&&hb.pl&&Date.now()-hb.t<86400000){stopLog.unshift({t:hb.t,w:'killed',n:hb.n||'',h:hb.h?1:0,r:0});stopLog=stopLog.slice(0,6);store.set('stopLog',stopLog)}store.set('hb',{t:Date.now(),pl:0})}
 setInterval(()=>{if(!audio.paused){const t=queue[qi]!=null?T[queue[qi]]:null;store.set('hb',{t:Date.now(),pl:1,n:t?t.title:'',h:document.hidden?1:0})}},10000);
@@ -1980,7 +1981,7 @@ const PAGES={
    <button class="btn" id="bkPick" style="display:block;width:100%;margin:6px 0;text-align:center;background:var(--card)!important;color:var(--tx)!important">انتخاب فایل پشتیبان و بازیابی</button>
    <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
    <div class="lbl" style="margin-top:18px">بازیابی از متن (پشتیبان‌های قدیمی)</div><textarea class="search" id="bkIn" placeholder="متن پشتیبان قدیمی رو اینجا بچسبون"></textarea><div class="chips"><button id="bkApply">اعمال</button></div>`,
- adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume!==false)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۶</div>`
+ adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۶</div>`
 };
 const TITLES=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
 function openCat(k){
@@ -2028,7 +2029,7 @@ function openCat(k){
     on('#advArt',()=>{Object.keys(ART).forEach(x=>delete ART[x]);T.forEach(t=>{if(t.nat){t.cover=null;t.big=0}});render();loadArts();toast('کاورها دوباره ساخته می‌شن')});
     on('#advScan',()=>nativeScan(true));
   }
-  if(k==='adv'){on('#tgAutoRes',()=>{settings.autoResume=settings.autoResume===false;saveSet();rr()});
+  if(k==='adv'){on('#tgAutoRes',()=>{settings.autoResume=settings.autoResume!==true;saveSet();rr()});
     const fd=n=>{try{return new Date(n).toLocaleString('fa-IR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
     const sr=$('#stopRep');if(sr)sr.innerHTML=stopLog.length?stopLog.map(x=>`<div style="padding:6px 0;border-bottom:1px solid #8883"><b>${fd(x.t)}</b> — ${WHY[x.w]||x.w}${x.n?'<br><small>'+esc(x.n)+'</small>':''}${x.w==='unexp'||x.w==='killed'?'<br><small>'+(x.h?'برنامه تو پس‌زمینه بود':'برنامه باز بود')+(x.r?' • '+x.r+' بار تلاش برای ادامه':'')+'</small>':''}</div>`).join(''):'هنوز توقفی ثبت نشده.'}
   if(k==='adv')on('#advReset',()=>{settings=Object.assign({},DEFAULTS);eq.g=PRESETS['عادی'].slice();eq.pre=eq.bass=eq.treb=0;eq.p='عادی';cust={};saveSet();store.set('eq',eq);store.set('cp',cust);applyTheme();applyEq();applyView();toast('بازنشانی شد')});
@@ -2400,6 +2401,7 @@ if(settings.view==='viz')settings.view='bgviz';
 if(!settings.vzMode){settings.vzMode=settings.vzLock===false?'song':'lock'}
 if(!settings.vz2){if(settings.viz===12)settings.viz=0;else if(settings.viz>12)settings.viz--;settings.vz2=1;saveSet()}
 if(!settings.v||settings.v<52){settings.theme='graphite';settings.bg='cover';settings.v=52;saveSet()}
+if(!settings.v7a){settings.autoResume=false;settings.v7a=1;saveSet()}
 
 
 /* ---------- init ---------- */
@@ -2478,6 +2480,8 @@ var q=0;new MutationObserver(function(){clearTimeout(q);q=setTimeout(lab,300)}).
       if(e.a==='play'){window.__fp=0;audio.play()}
       else if(e.a==='pause'){window.__fp=0;audio.pause()}
       else if(e.a==='fpause'){if(!audio.paused){window.__fp=1;audio.pause('focus')}}
+      else if(e.a==='busy'){window.__busy=1;if(!audio.paused){window.__fp=1;audio.pause('focus')}}
+      else if(e.a==='free'){window.__busy=0;if(window.__fp){window.__fp=0;audio.play().catch(function(){})}}
       else if(e.a==='fgain'){if(window.__fp){window.__fp=0;audio.play().catch(function(){})}}
       else if(e.a==='floss'){window.__fp=0;if(!audio.paused)audio.pause('focus')}
       else if(e.a==='close'){window.__fp=0;audio.pause('user');try{N.stop()}catch(x){}}

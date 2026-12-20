@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -33,6 +34,21 @@ public class RonakService extends Service {
     private String lock = "full";
     private long pos = 0, dur = 0;
     private boolean fav = false;
+    private AudioManager am;
+    private boolean lastBusy = false, polling = false;
+    private final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            try {
+                if (am == null) am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                // phone call / ringing / dialing / car hands-free call puts the audio mode away from NORMAL
+                boolean busy = am.getMode() != AudioManager.MODE_NORMAL;
+                if (busy != lastBusy) { lastBusy = busy; send(busy ? "busy" : "free"); }
+            } catch (Exception e) { }
+            hd.postDelayed(this, 800);
+        }
+    };
+    private void startPoll() { if (polling) return; polling = true; hd.post(poll); }
 
     @Override
     public void onCreate() {
@@ -49,7 +65,7 @@ public class RonakService extends Service {
             @Override public void onSkipToNext() { send("next"); }
             @Override public void onSkipToPrevious() { send("prev"); }
             @Override public void onSeekTo(long p) { sendPos("seek", p); }
-            @Override public void onCustomAction(String action, Bundle extras) { if ("fav".equals(action)) send("fav"); }
+            @Override public void onCustomAction(String action, Bundle extras) { if ("fav".equals(action)) send("fav"); else if ("close".equals(action)) send("close"); }
         });
         session.setActive(true);
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -97,7 +113,8 @@ public class RonakService extends Service {
         if (btns) {
             b.addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous, "قبلی", act("prev", 1)).build())
              .addAction(new Notification.Action.Builder(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "توقف" : "پخش", act(playing ? "pause" : "play", 2)).build())
-             .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "بعدی", act("next", 3)).build());
+             .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "بعدی", act("next", 3)).build())
+             .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "بستن", act("close", 4)).build());
             st.setShowActionsInCompactView(0, 1, 2);
         }
         b.setStyle(st);
@@ -130,6 +147,7 @@ public class RonakService extends Service {
                 pos = intent.getLongExtra("pos", 0);
                 dur = intent.getLongExtra("dur", 0);
                 fav = intent.getBooleanExtra("fav", false);
+                startPoll();
                 String lk = intent.getStringExtra("lock");
                 lock = lk == null ? "full" : lk;
                 String cv = intent.getStringExtra("cover");
@@ -157,8 +175,13 @@ public class RonakService extends Service {
                     .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
                     .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, pos, 1f);
                 if (!"hide".equals(lock)) {
+                    int hOn = getResources().getIdentifier("ic_heart_on", "drawable", getPackageName());
+                    int hOff = getResources().getIdentifier("ic_heart_off", "drawable", getPackageName());
+                    int xIc = getResources().getIdentifier("ic_close_x", "drawable", getPackageName());
                     pbs.addCustomAction(new PlaybackState.CustomAction.Builder("fav", fav ? "حذف از علاقه‌مندی" : "علاقه‌مندی",
-                        fav ? android.R.drawable.btn_star_big_on : android.R.drawable.btn_star_big_off).build());
+                        fav ? (hOn != 0 ? hOn : android.R.drawable.btn_star_big_on) : (hOff != 0 ? hOff : android.R.drawable.btn_star_big_off)).build());
+                    pbs.addCustomAction(new PlaybackState.CustomAction.Builder("close", "بستن",
+                        xIc != 0 ? xIc : android.R.drawable.ic_menu_close_clear_cancel).build());
                 }
                 session.setPlaybackState(pbs.build());
                 if (playing && !wl.isHeld()) wl.acquire();
@@ -186,6 +209,7 @@ public class RonakService extends Service {
     public void onDestroy() {
         try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception e) {}
         try { session.release(); } catch (Exception e) {}
+        hd.removeCallbacks(poll);
         super.onDestroy();
     }
 }
