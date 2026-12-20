@@ -484,6 +484,8 @@ body[data-nav=pill] nav#nav button.on::before,body:not([data-nav=pill]) nav#nav 
 /* v7 additions */
 /* landscape */
 @media (orientation:landscape) and (max-height:520px){
+#app{max-width:none;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);box-sizing:border-box}
+#list{padding-left:18px;padding-right:18px}
 :root{--navh:46px}
 body[data-nav=pill]{--navh:calc(env(safe-area-inset-bottom) + 56px)}
 nav#nav{padding:2px 4px calc(env(safe-area-inset-bottom) + 2px);font-size:0}
