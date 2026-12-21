@@ -1,0 +1,22 @@
+name: Make Ronak signing key
+on:
+  workflow_dispatch:
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create keystore
+        run: |
+          PASS=$(openssl rand -hex 12)
+          keytool -genkeypair -keystore ronak.jks -alias ronak -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Ronak, O=Bavileh, C=IR"
+          base64 -w0 ronak.jks > KEYSTORE_BASE64.txt
+          echo -n "ronak" > KEYSTORE_ALIAS.txt
+          echo -n "$PASS" > KEYSTORE_PASSWORD.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ronak-key
+          path: |
+            ronak.jks
+            KEYSTORE_BASE64.txt
+            KEYSTORE_ALIAS.txt
+            KEYSTORE_PASSWORD.txt
