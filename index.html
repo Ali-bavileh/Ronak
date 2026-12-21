@@ -338,8 +338,8 @@ button.row{width:100%;text-align:right}
 #full.imm #vzChip{top:calc(env(safe-area-inset-top) + 16px)!important}
 #vzChip button{height:26px;display:flex;align-items:center;padding:0 7px;color:inherit;font-size:11.5px}
 #vzIco{padding-left:4px!important;padding-right:10px!important}#vzLock{width:auto!important;border-radius:0!important;padding:0 10px 0 8px!important}
-#vzPop{position:absolute;z-index:12;top:calc(env(safe-area-inset-top) + 116px);left:50%;transform:translateX(-50%) scale(.96);width:min(78vw,300px);background:#222226;border-radius:20px;padding:8px 6px;opacity:0;pointer-events:none;transition:.15s;box-shadow:0 14px 40px #000a}
-#vzPop.nm,#vzPop{background:#3b3c45!important}
+#vzPop{position:absolute;z-index:12;top:calc(env(safe-area-inset-top) + 116px);left:50%;transform:translateX(-50%) scale(.96);width:min(60vw,236px);background:#222226;border-radius:18px;padding:6px 6px;opacity:0;pointer-events:none;transition:.15s;box-shadow:0 14px 40px #000a}
+#vzPop.nm,#vzPop{background:rgba(48,48,56,.94)!important}#vzPop>button{background:transparent!important;padding:10px 12px;gap:12px}
 #vzLock{position:relative}#vzLock .vzdot{position:absolute;top:7px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 input[type=range]{touch-action:pan-y}
 #vzPop.nm{width:min(62vw,230px);max-height:244px;overflow-y:auto;padding:6px}#vzPop.nm>button{padding:9px 12px;font-size:14px}
@@ -482,6 +482,17 @@ body[data-nav=pill] #shMenu{bottom:calc(var(--navh) + 4px)!important}
 body[data-nav=pill] nav#nav button.on::before,body:not([data-nav=pill]) nav#nav button.on::before{display:none}
 
 
+
+.lkw{display:flex;gap:10px;margin-top:20px;justify-content:center}
+.lkp{flex:1;max-width:31%;text-align:center;font-size:11px;color:var(--mut);cursor:pointer}
+.lkp .ph{aspect-ratio:9/17;border-radius:16px;border:2px solid #ffffff22;background:#08080b;overflow:hidden;padding:8px 6px;display:flex;flex-direction:column;align-items:center;margin-bottom:6px}
+.lkp.on .ph{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}.lkp.on{color:var(--tx);font-weight:700}
+.ph .tm{font-size:15px;font-weight:700;color:#fff;margin:6px 0 10px;direction:ltr}
+.ph .nc{width:100%;background:#ffffff18;border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:4px}
+.ph .cv{aspect-ratio:1;border-radius:6px;background:linear-gradient(135deg,var(--accent),#2a1a10);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+.ph .ln{height:4px;border-radius:2px;background:#fff;opacity:.85;width:80%;margin:0 auto}.ph .ln.s{opacity:.4;width:55%}
+.ph .c3{display:flex;justify-content:center;gap:8px;margin-top:3px;direction:ltr}.ph .c3 i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.7}
+.ph .lk{margin-top:auto;margin-bottom:auto;font-size:18px;opacity:.35}
 /* v7.5 audio path */
 #audBody{display:flex;flex-direction:column;align-items:stretch;gap:0;padding-bottom:8px}
 .pn{background:var(--card);border-radius:16px;padding:10px 14px}
@@ -1605,7 +1616,9 @@ function drawViz(){
    if(sens!==1)for(let i=0;i<td.length;i++)td[i]=128+(td[i]-128)*sens}
   const bass=(bins[0]+bins[1]+bins[2]+bins[3])/4,lvl=bins.reduce((x,y)=>x+y,0)/N;
   const beat=bass>bassAvg*1.25&&bass>.35;bassAvg=bassAvg*.9+bass*.1;tick++;
+  const PKb=window._pkb=Math.max((window._pkb||.2)*.996,bass,.1),nb=Math.min(1,bass/PKb);
   const BD=[[0,2],[2,4],[4,9],[9,18],[18,32],[32,48]].map(([a,b])=>{let x=0;for(let q=a;q<b;q++)x+=bins[q];return Math.min(1,x/(b-a)*1.15)});
+  const PKh=window._pkh=Math.max((window._pkh||.2)*.996,BD[4],.1),nh=Math.min(1,BD[4]/PKh),abeat=!audio.paused&&nb>.55&&bass>bassAvg*1.08&&bass>.05;
   const m=VMAP[settings.viz]??0,mn=Math.min(w,h),mx=w/2,my=h/2;
   const at=x=>{const p=Math.max(0,Math.min(N-1,x/w*(N-1))),i=Math.floor(p);return bins[i]+(bins[Math.min(N-1,i+1)]-bins[i])*(p-i)};
   if(m===0){const bw=w/N;bins.forEach((v,i)=>{const bh=Math.max(3,v*h);cx.beginPath();cx.roundRect(i*bw+1.5,h-bh,bw-3,bh,3);cx.fill()})}
@@ -1673,11 +1686,11 @@ function drawViz(){
   }
   else if(m===15){ // VU: 6 analog gauges, each tied to its own frequency band
     const VU=window._vu||(window._vu=Array.from({length:6},()=>({v:0,pk:0,pt:0}))),nm=['بم','باس','پایین‌میان','میان','زیر','سوپرزیر'];
-    const cols=w>h*1.25?3:2,rowsN=Math.ceil(6/cols),cw=w/cols,ch=h/rowsN;
+    const cols=w>h*1.25?3:2,rowsN=Math.ceil(6/cols),cw=w/cols,top0=Math.min(76,h*.1),ch=(h*.74-top0)/rowsN;
     for(let k=0;k<6;k++){const g=VU[k],tg=Math.min(1,BD[k]*1.1);g.v+=(tg-g.v)*(tg>g.v?.6:.07);
       const wob=g.v>.05?Math.sin(tick*.35+k*1.7)*.012*g.v:0,vv=Math.max(0,Math.min(1,g.v+wob));
       if(vv>g.pk){g.pk=vv;g.pt=26}else if(--g.pt<0)g.pk=Math.max(0,g.pk-.012);
-      const c0=(k%cols+.5)*cw,c1=(Math.floor(k/cols)+.62)*ch,R=Math.min(cw*.42,ch*.5),a0=Math.PI*1.12,a1=Math.PI*1.88,col=settings.vzCol==='rainbow'?hsl2hex(rbHue(k),85,62):null;
+      const c0=(k%cols+.5)*cw,c1=top0+(Math.floor(k/cols)+.66)*ch,R=Math.min(cw*.42,ch*.55),a0=Math.PI*1.12,a1=Math.PI*1.88,col=settings.vzCol==='rainbow'?hsl2hex(rbHue(k),85,62):null;
       cx.save();if(col){cx.strokeStyle=cx.fillStyle=col}
       cx.globalAlpha=.22;cx.lineWidth=2;cx.beginPath();cx.arc(c0,c1,R,a0,a1);cx.stroke();
       cx.strokeStyle='#ff453a';cx.globalAlpha=.7;cx.lineWidth=3;cx.beginPath();cx.arc(c0,c1,R*.93,a0+(a1-a0)*.8,a1);cx.stroke();
@@ -1715,33 +1728,26 @@ function drawViz(){
     cx.globalAlpha=.6;cx.beginPath();cx.arc(mx,my,mn*.05*(1+bass*2),0,6.283);cx.fill();cx.globalAlpha=1;
   }
 
-  else if(m===21){ // 3D pin grid: blue pins in perspective, tall columns in clusters around the listener, ripples on beats
-    const L=settings.vzLite,cols=L?18:28,rows=L?24:36,t=tick,lz=.4;
-    const pinCol=settings.vzCol==='rainbow'?hsl2hex(rbHue(3),80,62):'#3b9dff',barCol=settings.vzCol==='rainbow'?hsl2hex(rbHue(2),30,88):'#e8eef6';
-    cx.save();cx.globalAlpha=1;const bg=cx.createRadialGradient(mx,h*.55,0,mx,h*.55,Math.max(w,h)*.7);bg.addColorStop(0,'rgba(20,110,200,.30)');bg.addColorStop(1,'rgba(3,10,30,.78)');cx.fillStyle=bg;cx.fillRect(0,0,w,h);cx.restore();
-    const SRC=[[1.1,.34,.17,0],[-.1,.34,.17,1],[.66,.62,.11,2],[.34,.62,.11,3],[.78,.88,.07,4],[.22,.88,.07,5]].map((q,i)=>{const a=Math.PI*q[0]+Math.sin(t*.004+i*1.7)*.35;return{x:Math.cos(a)*q[1]*1.15,z:Math.max(.04,Math.min(.97,lz+Math.sin(a)*q[1]*.55)),r:q[2],a:Math.min(1,BD[q[3]]*1.25),i}});
+  else if(m===21){ // 3D pin grid: fills the frame, colored thick columns by band, ripples on beats
+    const L=settings.vzLite,cols=L?18:26,rows=L?22:32,t=tick;
+    const pinCol=settings.vzCol==='rainbow'?hsl2hex(rbHue(3),80,62):'#3b9dff';
+    const HUE=[345,22,48,140,190,265],PAL=HUE.map(hh=>[0,1,2,3,4].map(k=>hsl2hex(hh+k*5,88,48+k*9)));
+    cx.save();cx.globalAlpha=1;const bg=cx.createRadialGradient(mx,h*.5,0,mx,h*.5,Math.max(w,h)*.75);bg.addColorStop(0,'rgba(20,110,200,.28)');bg.addColorStop(1,'rgba(3,10,30,.8)');cx.fillStyle=bg;cx.fillRect(0,0,w,h);cx.restore();
+    const SRC=[[1.15,.5,.2,0],[-.15,.5,.2,1],[.7,.95,.15,2],[.3,.95,.15,3],[.85,1.3,.11,4],[.15,1.3,.11,5]].map((q,i)=>{const a=Math.PI*q[0]+Math.sin(t*.004+i*1.7)*.4;return{x:Math.max(-.92,Math.min(.92,Math.cos(a)*q[1]*1.05)),z:Math.max(.06,Math.min(.94,.5+Math.sin(a)*q[1]*.42)),r:q[2],a:Math.min(1,BD[q[3]]*1.3),i}});
     const RP=window._rp||(window._rp=[]);
-    if(!audio.paused){if(beat){RP.push({x:SRC[0].x,z:SRC[0].z,r:0,l:1,v:.018});RP.push({x:SRC[1].x,z:SRC[1].z,r:0,l:1,v:.018})}
-      const hA=window._hA2||0;window._hA2=hA*.9+BD[4]*.1;if(BD[4]>.3&&BD[4]>hA*1.35&&RP.length<10)RP.push({x:SRC[4+(t&1)].x,z:SRC[4+(t&1)].z,r:0,l:.8,v:.028})}
+    if(abeat){RP.push({x:SRC[0].x,z:SRC[0].z,r:0,l:1,v:.018});RP.push({x:SRC[1].x,z:SRC[1].z,r:0,l:1,v:.018})}
+    {const hA=window._hA2||0;window._hA2=hA*.9+BD[4]*.1;if(!audio.paused&&nh>.6&&BD[4]>hA*1.2&&RP.length<10)RP.push({x:SRC[4+(t&1)].x,z:SRC[4+(t&1)].z,r:0,l:.8,v:.028})}
     for(let i=RP.length-1;i>=0;i--){const q=RP[i];q.r+=q.v;q.l-=.014;if(q.l<=0)RP.splice(i,1)}
     if(RP.length>12)RP.splice(0,RP.length-12);
-    for(let r=rows-1;r>=0;r--){const z=r/(rows-1),p=1/(1+z*2.2),y0=h*.14+h*.68*p;
-      for(let c=0;c<cols;c++){const xw=(c/(cols-1))*2-1,sx=mx+xw*mx*1.12*p;
-        let ht=0,lift=0;
-        for(const s0 of SRC){const dx=xw-s0.x,dz=(z-s0.z)*1.6,d2=dx*dx+dz*dz;if(d2>s0.r*s0.r*6)continue;const j=.5+.5*Math.abs(Math.sin(c*12.9+r*7.3+t*(.04+s0.i*.012)+s0.i));ht+=s0.a*Math.exp(-d2/(s0.r*s0.r))*(.35+.75*j)}
+    for(let r=rows-1;r>=0;r--){const z=r/(rows-1),u=1-z,p=.5+.5*u,y0=h*.13+h*.77*Math.pow(u,1.15);
+      for(let c=0;c<cols;c++){const xw=(c/(cols-1))*2-1,sx=mx+xw*mx*(.8+.2*u)*1.02;
+        let ht=0,lift=0,bi=-1,bv=0;
+        for(const s0 of SRC){const dx=xw-s0.x,dz=(z-s0.z)*1.6,d2=dx*dx+dz*dz;if(d2>s0.r*s0.r*6)continue;const j=.5+.5*Math.abs(Math.sin(c*12.9+r*7.3+t*(.04+s0.i*.012)+s0.i)),v=s0.a*Math.exp(-d2/(s0.r*s0.r))*(.35+.75*j);ht+=v;if(v>bv){bv=v;bi=s0.i}}
         for(const q of RP){const dx=xw-q.x,dz=(z-q.z)*1.6,d=Math.sqrt(dx*dx+dz*dz),e=Math.abs(d-q.r*2.2);if(e<.07)lift+=q.l*.3*(1-e/.07)}
-        ht=Math.min(1.25,ht);const rad=.7+p*1.15+lift*2.2;
+        ht=Math.min(1.25,ht);const rad=.8+p*1.5+lift*2.2;
         cx.fillStyle=pinCol;if(lift>.04){cx.globalAlpha=Math.min(.35,lift*.6);cx.beginPath();cx.arc(sx,y0-lift*h*.03*p,rad*2.6,0,6.283);cx.fill()}
-        cx.globalAlpha=.4+p*.5+lift;cx.beginPath();cx.arc(sx,y0-lift*h*.04*p,rad,0,6.283);cx.fill();
-        if(ht>.07){const bh=ht*h*.4*p,bw=1.5+p*3.4;cx.globalAlpha=.6+.35*Math.min(1,ht);cx.fillStyle=barCol;cx.fillRect(sx-bw/2,y0-bh,bw,bh);cx.globalAlpha=1;cx.fillStyle='#fff';cx.fillRect(sx-bw/2,y0-bh,bw,Math.max(1,bw*.55))}}}
-    // listener: headphone icon with dashed ellipse and Persian label
-    {const pz=1/(1+lz*2.2),ix=mx,iy=h*.14+h*.68*pz-h*.09,u=Math.min(w,h)*.04;cx.save();cx.strokeStyle=cx.fillStyle='#fff';cx.lineWidth=2;cx.globalAlpha=.95;
-      cx.setLineDash([5,5]);cx.beginPath();cx.ellipse(ix,iy+u*1.6,u*3.4,u*1.2,0,0,6.283);cx.stroke();cx.setLineDash([]);
-      cx.beginPath();cx.arc(ix,iy-u*.4,u*.75,0,6.283);cx.stroke();
-      cx.beginPath();cx.arc(ix,iy-u*.4,u*1.1,Math.PI*1.1,Math.PI*1.9);cx.stroke();
-      cx.beginPath();cx.roundRect(ix-u*1.4,iy-u*.55,u*.5,u*.9,u*.2);cx.fill();cx.beginPath();cx.roundRect(ix+u*.9,iy-u*.55,u*.5,u*.9,u*.2);cx.fill();
-      cx.beginPath();cx.arc(ix,iy+u*1.2,u*.85,Math.PI*1.1,Math.PI*1.9);cx.stroke();
-      cx.font='700 '+Math.round(u*1.05)+'px sans-serif';cx.textAlign='center';cx.fillText('تو',ix,iy+u*3.4);cx.restore()}
+        cx.globalAlpha=.4+p*.45+lift;cx.beginPath();cx.arc(sx,y0-lift*h*.04*p,rad,0,6.283);cx.fill();
+        if(ht>.07&&bi>=0){const bh=ht*h*.42*p,bw=2.6+p*4.6,col=PAL[bi][Math.min(4,Math.floor(ht*4))];cx.globalAlpha=.8+.2*Math.min(1,ht);cx.fillStyle=col;cx.fillRect(sx-bw/2,y0-bh,bw,bh);cx.globalAlpha=.9;cx.fillStyle='#fff';cx.fillRect(sx-bw/2,y0-bh,bw,Math.max(1.5,bw*.45))}}}
     cx.fillStyle=cx.strokeStyle=grad;cx.globalAlpha=1;
   }
   else if(m===22){ // hex tunnel
@@ -1779,7 +1785,7 @@ function drawViz(){
   }
   else if(m===27){ // lightning: branching bolts, screen flash only on strong bass hits
     const Bt=window._bolts||(window._bolts=[]),FL=window._fl||(window._fl={v:0,cd:0});FL.cd--;
-    const strong=!audio.paused&&beat&&bass>.5&&FL.cd<=0,small=!audio.paused&&BD[5]>.55&&Math.random()<.12&&Bt.length<8;
+    const strong=abeat&&nb>.8&&FL.cd<=0,small=!audio.paused&&nh>.7&&Math.random()<.15&&Bt.length<8;
     const mk=(x,y,a,len,dep,out)=>{const pts=[[x,y]],st=mn*.04;let q=x,r=y,ag=a;for(let i=0;i<len;i++){ag+=(Math.random()-.5)*.8;q+=Math.cos(ag)*st;r+=Math.sin(ag)*st;pts.push([q,r]);
         if(dep<2&&Math.random()<(settings.vzLite?.08:.16))mk(q,r,ag+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),Math.floor(len*.5),dep+1,out)}
       out.push({pts,w:dep?1.2:2.6})};
@@ -1801,11 +1807,11 @@ function drawViz(){
     const hiB=Math.min(1,(()=>{let x=0;for(let q=18;q<40;q++)x+=bins[q];return x/22})()*1.3);
     const pal=k=>{const c=settings.vzCol;if(c==='rainbow')return hsl2hex(rbHue(k%6),90,58);if(c==='white')return k%2?'#ffffff':'#d8e4ff';if(c==='cover'&&vzCover)return k%2?vzCover:'#ffffff';return k%2?'#14b7ff':'#ff6a1a'};
     const hA=window._hiA||0;window._hiA=hA*.92+hiB*.08;
-    if(!audio.paused){if(beat&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:1+Math.random()*.6,l:0,k:0,st:Math.random()<.7});
-      if(hiB>.22&&hiB>hA*1.25&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:.45+Math.random()*.4,l:0,k:1,st:Math.random()<.5})}
+    if(!audio.paused){if(abeat&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:1+Math.random()*.6,l:0,k:0,st:Math.random()<.7});
+      if(nh>.6&&hiB>hA*1.1&&hiB>.05&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:.45+Math.random()*.4,l:0,k:1,st:Math.random()<.5})}
     NF.sort((a,b)=>b.z-a.z);
     for(let i=NF.length-1;i>=0;i--){const o=NF[i];o.l+=.008;if(o.l>=1){NF.splice(i,1);continue}}
-    for(const o of NF){const p=1/(1+o.z*2.2),sx=mx+o.x*mx*1.1*p,sy=h*.2+h*.7*p,R=mn*.2*o.s*p*(.55+Math.min(1,(o.k?hiB*1.8:bass*1.5))*.7),col=pal(o.k);
+    for(const o of NF){const p=1/(1+o.z*2.2),sx=mx+o.x*mx*1.1*p,sy=h*.2+h*.7*p,R=mn*.2*o.s*p*(.5+(o.k?nh:nb)*.8),col=pal(o.k);
       const a=o.l<.12?o.l/.12:1-(o.l-.12)/.88;
       if(o.st&&o.l<.55){cx.globalAlpha=a*.7;const g=cx.createLinearGradient(sx,sy,sx,0);g.addColorStop(0,col);g.addColorStop(1,col+'00');cx.strokeStyle=g;cx.lineWidth=1.4;cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(sx,0);cx.stroke()}
       cx.strokeStyle=col;
@@ -2017,13 +2023,13 @@ const PAGES={
    +`<div class="hint">انتخاب خروجی (بلوتوث، ایرپاد، اسپیکر):</div><div id="outList"></div><div class="hint">توی مرورگر تشخیص وصل و قطع به پشتیبانی مرورگر بستگی داره. توی اپ اندروید دقیق و کامل کار می‌کنه.</div>`,
  notif:()=>NATIVE?`<div class="hint">اعلان پخش وقتی آهنگی پخش می‌شه تو نوار بالای گوشی دیده می‌شه.</div>`+tgH('tgNCover','نمایش کاور آهنگ تو اعلان',settings.nCover!==false)+tgH('tgNBtns','دکمه‌های قبلی، پخش و بعدی تو اعلان',settings.nBtns!==false)+tgH('tgNStop','حذف اعلان وقتی پخش متوقف می‌شه',!!settings.nStop)+`<div class="hint">اگه اعلان روی گوشی نمی‌آد، از «مجوزهای برنامه» (تو بخش پیشرفته) اجازه‌ی اعلان رو بده.</div>`:`<div class="hint">اعلان‌ها فقط در نسخه اندروید پشتیبانی می‌شود.</div>`,
  widget:()=>`<div class="hint">ویجت‌های صفحه اصلی فقط در نسخه اندروید پشتیبانی می‌شود.</div>`,
- lock:()=>NATIVE?`<div class="lbl">نمایش روی صفحه‌ی قفل</div><div class="chips">${chH([['full','کاور و نام آهنگ'],['nocover','فقط نام آهنگ'],['hide','مخفی']],settings.lkMode||'full','data-lk')}</div><div class="hint">کنترل پخش (قبلی، پخش، بعدی) از صفحه‌ی قفل هم کار می‌کنه. روی بعضی گوشی‌ها (مثل سامسونگ) تنظیمات خود گوشی هم اثر داره: تنظیمات ← صفحه‌ی قفل ← اعلان‌ها.</div>`:`<div class="hint">قفل صفحه فقط در نسخه اندروید پشتیبانی می‌شود.</div>`,
+ lock:()=>NATIVE?`<div class="lbl">نمایش روی صفحه‌ی قفل</div><div class="chips">${chH([['full','کاور و نام آهنگ'],['nocover','فقط نام آهنگ'],['hide','مخفی']],settings.lkMode||'full','data-lk')}</div><div class="hint">کنترل پخش (قبلی، پخش، بعدی) از صفحه‌ی قفل هم کار می‌کنه. روی بعضی گوشی‌ها (مثل سامسونگ) تنظیمات خود گوشی هم اثر داره: تنظیمات ← صفحه‌ی قفل ← اعلان‌ها.</div><div class="lkw"><div class="lkp${(settings.lkMode||'full')==='full'?' on':''}" data-lk="full"><div class="ph"><div class="tm">۱۲:۳۰</div><div class="nc"><div class="cv">▶</div><div class="ln"></div><div class="ln s"></div><div class="c3"><i></i><i></i><i></i></div></div></div>کاور و نام آهنگ</div><div class="lkp${(settings.lkMode||'full')==='nocover'?' on':''}" data-lk="nocover"><div class="ph"><div class="tm">۱۲:۳۰</div><div class="nc"><div class="ln"></div><div class="ln s"></div><div class="c3"><i></i><i></i><i></i></div></div></div>فقط نام آهنگ</div><div class="lkp${(settings.lkMode||'full')==='hide'?' on':''}" data-lk="hide"><div class="ph"><div class="tm">۱۲:۳۰</div><div class="lk">🔒</div></div>مخفی</div></div>`:`<div class="hint">قفل صفحه فقط در نسخه اندروید پشتیبانی می‌شود.</div>`,
  bk:()=>`<div class="lbl">پشتیبان‌گیری با فایل</div><div class="hint">تنظیمات، اکولایزر، پریست‌های خودت، علاقه‌مندی‌ها و تگ‌های ویرایش‌شده توی یه فایل کوچیک ذخیره می‌شن. خود آهنگ‌ها داخلش نیستن.</div>
    <button class="btn" id="bkSave" style="display:block;width:100%;margin:6px 0;text-align:center">ذخیره‌ی فایل پشتیبان</button>
    <button class="btn" id="bkPick" style="display:block;width:100%;margin:6px 0;text-align:center;background:var(--card)!important;color:var(--tx)!important">انتخاب فایل پشتیبان و بازیابی</button>
    <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
    <div class="lbl" style="margin-top:18px">بازیابی از متن (پشتیبان‌های قدیمی)</div><textarea class="search" id="bkIn" placeholder="متن پشتیبان قدیمی رو اینجا بچسبون"></textarea><div class="chips"><button id="bkApply">اعمال</button></div>`,
- adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۷.۵ (ویژوال‌ها و اطلاعات صدا)</div>`
+ adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۷.۶ (ویژوال‌ها ۲)</div>`
 };
 const TITLES=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
 function openCat(k){
