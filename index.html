@@ -42,7 +42,7 @@ footer{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 2px);left:0;r
 #mini .bar{position:absolute;bottom:0;right:14px;left:14px;height:2px;background:var(--card)}
 #mini .bar i{display:block;height:100%;width:0;background:var(--accent);float:left}
 .pb{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;font-size:18px;display:grid;place-items:center}
-#full{position:absolute;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 26px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,visibility 0s .14s;overflow-y:auto}
+#full{position:absolute;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 26px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,visibility 0s .14s;overflow:hidden;overscroll-behavior:none}
 #full.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .14s}
 .fh{display:flex;justify-content:space-between;align-items:center}
 #cover{width:min(62vw,300px);aspect-ratio:1;border-radius:26px;margin:14px auto 8px;background:linear-gradient(135deg,var(--accent2),var(--accent));background-size:cover;background-position:center;box-shadow:0 20px 60px color-mix(in srgb,var(--accent) 35%,transparent);display:grid;place-items:center;font-size:80px;color:#0007;transition:transform .3s}
@@ -129,7 +129,7 @@ nav#nav button.on span{filter:none}
 #full{bottom:var(--navh);padding-bottom:12px}
 #mini{bottom:calc(var(--navh) + 8px)}
 .sheet{z-index:21}#scrim{z-index:20}#toast{z-index:30}
-#cover{width:min(58vw,36vh,300px)}
+#cover{width:min(58vw,calc(100vh - 470px),36vh,300px);min-width:90px}
 .act{display:flex;align-items:center;direction:ltr;gap:2px;margin-top:6px;transition:opacity .6s}
 .act button{width:44px;height:44px;font-size:20px;color:var(--tx);border-radius:50%}
 .act button.on{color:var(--tg,var(--accent))}
@@ -495,9 +495,9 @@ body[data-nav=pill] nav#nav button.on::before,body:not([data-nav=pill]) nav#nav 
 .ph .lk{margin-top:auto;margin-bottom:auto;font-size:18px;opacity:.35}
 /* v7.5 audio path */
 #audBody{display:flex;flex-direction:column;align-items:stretch;gap:0;padding-bottom:8px}
-.pn{background:var(--card);border-radius:16px;padding:10px 14px}
-.pn b{display:block;font-size:13px;color:var(--accent);margin-bottom:4px}
-.pn .kv{padding:6px 0;font-size:13px}.pn .kv:last-child{border:0}
+.apn{background:var(--card);border-radius:16px;padding:10px 14px}
+.apn b{display:block;font-size:13px;color:var(--accent);margin-bottom:4px}
+.apn .kv{padding:6px 0;font-size:13px}.apn .kv:last-child{border:0}
 .pa{text-align:center;color:var(--mut);font-size:18px;line-height:20px;height:22px}
 .pm{margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);font-size:13px;line-height:1.9}
 #qInfo{cursor:pointer}
@@ -1383,8 +1383,9 @@ requestAnimationFrame(eqLoop);
 const WAVE={},WN=96;let wavePend=0;
 function pseudoPeaks(id){let x=(id+7)*2654435761>>>0,r=()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296},o=[],p=.5;for(let i=0;i<WN;i++){p=p*.6+r()*.4+(Math.sin(i/9+id)*.08);o.push(Math.max(.12,Math.min(1,p*1.25)))}return o}
 function wavePeaks(){const id=queue[qi];if(id==null)return pseudoPeaks(0);const w=WAVE[id];if(w)return w;if(!wavePend||wavePend!==id)calcWave(id);return pseudoPeaks(id)}
-async function calcWave(id){const t=T[id];if(!t||!t.url||wavePend)return;wavePend=id;
-  try{const r=await fetch(t.url);const len=+r.headers.get('content-length')||0;if(len>45e6)throw 0;const ab=await r.arrayBuffer();
+async function calcWave(id){const t=T[id];if(!t||!t.url||wavePend||document.hidden)return;wavePend=id;
+  try{await new Promise(r=>setTimeout(r,1500));if(queue[qi]!==id||document.hidden){wavePend=0;return}
+    const r=await fetch(t.url);const len=+r.headers.get('content-length')||0;if(len>30e6)throw 0;const ab=await r.arrayBuffer();
     const oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,8000),buf=await oc.decodeAudioData(ab);
     const d=buf.getChannelData(0),step=Math.floor(d.length/WN)||1,o=[];let mx=0.0001;
     for(let i=0;i<WN;i++){let m=0;const a0=i*step,z=Math.min(d.length,a0+step);for(let j=a0;j<z;j+=3){const v=Math.abs(d[j]);if(v>m)m=v}o.push(m);if(m>mx)mx=m}
@@ -1599,7 +1600,8 @@ if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prot
 }
 function drawViz(){
   if(settings.view==='cover'&&!imm)return;
-  const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  const nowV=performance.now();if(nowV-(window._lastV||0)<(settings.vzLite?32:15))return;window._lastV=nowV;
+  const dpr=Math.min(settings.vzLite?1.25:2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;
   if(!w||!h)return;
   const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
   if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;wf.width=pw;wf.height=ph}
@@ -1610,7 +1612,7 @@ function drawViz(){
   if(an&&!audio.paused){an.getByteFrequencyData(f);an.getByteTimeDomainData(td)}
   const N=48,bins=[];
   for(let i=0;i<N;i++){const s0=Math.floor(Math.pow(i/N,2)*380)+2,e0=Math.floor(Math.pow((i+1)/N,2)*380)+3;let m0=0;for(let j=s0;j<e0;j++)m0=Math.max(m0,f[j]);bins.push(m0/255)}
-  {const sens=(settings.vzSens||100)/100,sm=(settings.vzSmooth==null?20:settings.vzSmooth)/100;
+  {const sens=(settings.vzSens==null?50:settings.vzSens)/100,sm=(settings.vzSmooth==null?20:settings.vzSmooth)/100;
    if(vzSm.length!==N)vzSm=new Array(N).fill(0);
    for(let i=0;i<N;i++){const v=Math.min(1,bins[i]*sens);vzSm[i]=v>vzSm[i]?v*(1-sm*.5)+vzSm[i]*sm*.5:vzSm[i]*sm+v*(1-sm);bins[i]=vzSm[i]}
    if(sens!==1)for(let i=0;i<td.length;i++)td[i]=128+(td[i]-128)*sens}
@@ -1807,12 +1809,13 @@ function drawViz(){
     const hiB=Math.min(1,(()=>{let x=0;for(let q=18;q<40;q++)x+=bins[q];return x/22})()*1.3);
     const pal=k=>{const c=settings.vzCol;if(c==='rainbow')return hsl2hex(rbHue(k%6),90,58);if(c==='white')return k%2?'#ffffff':'#d8e4ff';if(c==='cover'&&vzCover)return k%2?vzCover:'#ffffff';return k%2?'#14b7ff':'#ff6a1a'};
     const hA=window._hiA||0;window._hiA=hA*.92+hiB*.08;
-    if(!audio.paused){if(abeat&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:1+Math.random()*.6,l:0,k:0,st:Math.random()<.7});
-      if(nh>.6&&hiB>hA*1.1&&hiB>.05&&NF.length<cap)NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:.45+Math.random()*.4,l:0,k:1,st:Math.random()<.5})}
+    const FX=window._fx||(window._fx={b:0,h:0,cb:0,ch:0});FX.cb--;FX.ch--;const curB=(BD[0]+BD[1])/2,onB=curB-FX.b>.04&&curB>.07||abeat,onH=hiB-FX.h>.04&&hiB>.07;FX.b=curB;FX.h=hiB;
+    if(!audio.paused){if(onB&&FX.cb<=0&&NF.length<cap+6){FX.cb=5;NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:1+Math.random()*.6,l:0,k:0,st:Math.random()<.7})}
+      if(onH&&FX.ch<=0&&NF.length<cap+6){FX.ch=4;NF.push({x:Math.random()*1.8-.9,z:Math.random()*.85,s:.45+Math.random()*.4,l:0,k:1,st:Math.random()<.5})}}
     NF.sort((a,b)=>b.z-a.z);
     for(let i=NF.length-1;i>=0;i--){const o=NF[i];o.l+=.008;if(o.l>=1){NF.splice(i,1);continue}}
     for(const o of NF){const p=1/(1+o.z*2.2),sx=mx+o.x*mx*1.1*p,sy=h*.2+h*.7*p,R=mn*.2*o.s*p*(.5+(o.k?nh:nb)*.8),col=pal(o.k);
-      const a=o.l<.12?o.l/.12:1-(o.l-.12)/.88;
+      const a=(o.l<.12?o.l/.12:1-(o.l-.12)/.88)*(.35+.65*(o.k?nh:nb));
       if(o.st&&o.l<.55){cx.globalAlpha=a*.7;const g=cx.createLinearGradient(sx,sy,sx,0);g.addColorStop(0,col);g.addColorStop(1,col+'00');cx.strokeStyle=g;cx.lineWidth=1.4;cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(sx,0);cx.stroke()}
       cx.strokeStyle=col;
       cx.globalAlpha=a*.22;cx.lineWidth=Math.max(1,R*.05);cx.beginPath();cx.ellipse(sx,sy,R*(1.5+o.l*1.8),R*(1.5+o.l*1.8)*.34,0,0,6.283);cx.stroke();
@@ -2029,7 +2032,7 @@ const PAGES={
    <button class="btn" id="bkPick" style="display:block;width:100%;margin:6px 0;text-align:center;background:var(--card)!important;color:var(--tx)!important">انتخاب فایل پشتیبان و بازیابی</button>
    <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
    <div class="lbl" style="margin-top:18px">بازیابی از متن (پشتیبان‌های قدیمی)</div><textarea class="search" id="bkIn" placeholder="متن پشتیبان قدیمی رو اینجا بچسبون"></textarea><div class="chips"><button id="bkApply">اعمال</button></div>`,
- adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۷.۶ (ویژوال‌ها ۲)</div>`
+ adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۷.۸ (سبک‌تر)</div>`
 };
 const TITLES=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
 function openCat(k){
@@ -2134,7 +2137,7 @@ $('#aInfo').onclick=()=>{if(qi>=0)showInfo(T[queue[qi]])};
 async function showAud(t){
   t=t||(qi>=0?T[queue[qi]]:null);if(!t)return;
   const ext=((t.file?t.file.name:t.fname)||'').match(/\.([^.]+)$/),ex=ext?ext[1].toLowerCase():'',lossless=/^(flac|wav|aiff?|alac)$/.test(ex),d=(qi>=0&&queue[qi]===t.id&&audio.duration)||t.dur,sz=t.file?t.file.size:t.size;
-  const kv=(a,b)=>`<div class="kv"><span>${a}</span><span style="direction:ltr">${esc(b)}</span></div>`,pn=(h,r)=>`<div class="pn"><b>${h}</b>${r.join('')}</div>`,ar='<div class="pa">▼</div>';
+  const kv=(a,b)=>`<div class="kv"><span>${a}</span><span style="direction:ltr">${esc(b)}</span></div>`,pn=(h,r)=>`<div class="apn"><b>${h}</b>${r.join('')}</div>`,ar='<div class="pa">▼</div>';
   const q=qLine(t),eqOn=eq.on!==false,neutral=!eqOn||(eq.g.every(v=>!v)&&!eq.pre&&!eq.bass&&!eq.treb&&!eq.mono&&!(eq.pan||0)&&!(eq.rev||0)),proc=ready&&chainOn===true&&!neutral;
   const A=[kv('قالب',ex?ex.toUpperCase():'-'),kv('نوع',lossless?'بدون افت (Lossless)':'فشرده'+(/^(mp3|m4a|aac|ogg|oga|opus|wma)$/.test(ex)?' (Lossy)':'')),kv('نرخ بیت',q.includes('kbps')?q.split('· ')[1]:'-'),kv('منبع',t.nat||t.file?'فایل روی گوشی':'-')];
   const P=[kv('اکولایزر',eqOn?(neutral?'روشن، بدون تغییر':'روشن و فعال'):'خاموش'),kv('کنترل اوج صدا (لیمیتر)',proc?'فعال':'غیرفعال'),kv('مسیر سیگنال',proc?'با پردازش':'مستقیم')];
@@ -2143,12 +2146,12 @@ async function showAud(t){
   if(lat>0)O.push(kv('تأخیر خروجی',Math.round(lat)+' ms'));
   O.push(kv('ولوم برنامه',Math.round(vol*100)+'٪'));
   const dv=[kv('نام','...')];
-  $('#audBody').innerHTML=pn('🎵 آهنگ',A)+ar+pn('⚙️ پردازش',P)+ar+pn('🔊 خروجی',O)+ar+'<div class="pn" id="audDev"><b>🎧 دستگاه خروجی</b>'+dv.join('')+'</div>'+
+  $('#audBody').innerHTML=pn('🎵 آهنگ',A)+ar+pn('⚙️ پردازش',P)+ar+pn('🔊 خروجی',O)+ar+'<div class="apn" id="audDev"><b>🎧 دستگاه خروجی</b>'+dv.join('')+'</div>'+
    '<div class="pm"><b>کیفیت منبع:</b> '+(lossless?'بدون افت، کیفیت اصلی':q.includes('kbps')?'فشرده، '+q.split('· ')[1]:'نامشخص')+'<br><b>مسیر:</b> '+(proc?'با پردازش (اکولایزر/لیمیتر)':'مستقیم، بدون تغییر')+'</div>';
   openSheet('#shAud');
   const box=$('#audDev');
   try{
-    if(NATIVE){const r=await RN().devices(),l=(r.list||[]);box.innerHTML='<b>🎧 دستگاه خروجی</b>'+(l.length?l.slice(0,3).map(x=>kv(x.n||x.t,x.t)).join(''):kv('نام','نامشخص'))}
+    if(NATIVE){const r=await RN().devices(),l=(r.list||[]),ac0=l.find(x=>x.t!=='اسپیکر گوشی'&&x.t!=='HDMI')||l.find(x=>x.t==='اسپیکر گوشی')||l[0];box.innerHTML='<b>🎧 دستگاه خروجی</b>'+(ac0?kv(ac0.n||ac0.t,ac0.t):kv('نام','نامشخص'))}
     else{const o=($('#outChip').textContent||'').trim();box.innerHTML='<b>🎧 دستگاه خروجی</b>'+kv('نام',o||'پیش‌فرض سیستم')}
   }catch(e){box.innerHTML='<b>🎧 دستگاه خروجی</b>'+kv('نام','نامشخص')}
 }
@@ -2316,7 +2319,7 @@ function swipeOn(el){let x0=0,y0=0,on=false;
 swipeOn($('#cover'));swipeOn($('#viz'));
 
 /* ---------- visualizer settings sheet ---------- */
-const VZS=[['vzOp','شفافیت ویژوالایزر',10,100,100,'%'],['vzBlur','تاری پس‌زمینه',0,60,38,'px'],['vzDim','تیرگی پس‌زمینه',0,90,50,'%'],['vzSens','حساسیت',40,220,100,'%'],['vzSmooth','نرمی حرکت',0,90,20,'%'],['vzThick','ضخامت خط‌ها',50,300,100,'%'],['ghostOp','شدت محو کنترل‌ها در حالت «پس‌زمینه‌ی محو»',5,80,25,'%'],['vzInt','شدت رنگ (پررنگ و کم‌رنگ)',20,160,100,'%']];
+const VZS=[['vzOp','شفافیت ویژوالایزر',10,100,100,'%'],['vzBlur','تاری پس‌زمینه',0,60,38,'px'],['vzDim','تیرگی پس‌زمینه',0,90,50,'%'],['vzSens','حساسیت',40,220,50,'%'],['vzSmooth','نرمی حرکت',0,90,20,'%'],['vzThick','ضخامت خط‌ها',50,300,100,'%'],['ghostOp','شدت محو کنترل‌ها در حالت «پس‌زمینه‌ی محو»',5,80,25,'%'],['vzInt','شدت رنگ (پررنگ و کم‌رنگ)',20,160,100,'%']];
 const vzVal=k=>{const d=VZS.find(x=>x[0]===k);return settings[k]==null?d[4]:settings[k]};
 function applyVz(){cv.style.opacity=vzVal('vzOp')/100;{const iv=vzVal('vzInt');cv.style.filter=iv===100?'':`saturate(${iv/100}) brightness(${iv<100?.55+.45*iv/100:1+(iv-100)/160})`}{const my=settings.bg==='mine',bv=(a,b)=>my&&settings[a]!=null?settings[a]:vzVal(b);$('#fbg').style.filter=`blur(${bv('bgBlur','vzBlur')}px) brightness(${1-bv('bgDim','vzDim')/100}) saturate(1.3)`;$('#fbg').style.opacity=my&&settings.bgOp!=null?settings.bgOp/100:'';{const a=$('#appbg div');a.style.filter=$('#fbg').style.filter;a.style.opacity=$('#fbg').style.opacity}}$('#full').style.setProperty('--gho',vzVal('ghostOp')/100)}
 const VZD={vzOp:'هرچه کمتر باشه، ویژوالایزر شفاف‌تر و محوتر دیده می‌شه.',vzBlur:'میزان تاری عکس پشت صفحه‌ی پخش.',vzDim:'پشت صفحه رو تیره می‌کنه تا ویژوالایزر بهتر دیده بشه.',vzSens:'واکنش ویژوالایزر به صدا. بالاتر یعنی حساس‌تر.',vzSmooth:'هرچه بیشتر باشه، حرکت نرم‌تر و آهسته‌تر می‌شه.',vzThick:'ضخامت خط‌ها و میله‌ها.',ghostOp:'در حالت «پس‌زمینه‌ی محو»، دکمه‌ها بعد از چند ثانیه چقدر دیده بشن.',vzInt:'رنگ‌ها رو پررنگ‌تر یا کم‌رنگ‌تر می‌کنه.'};
@@ -2475,6 +2478,7 @@ if(!settings.vzMode){settings.vzMode=settings.vzLock===false?'song':'lock'}
 if(!settings.vz2){if(settings.viz===12)settings.viz=0;else if(settings.viz>12)settings.viz--;settings.vz2=1;saveSet()}
 if(!settings.v||settings.v<52){settings.theme='graphite';settings.bg='cover';settings.v=52;saveSet()}
 if(!settings.v7a){settings.autoResume=false;settings.v7a=1;saveSet()}
+if(!settings.v76){settings.vzSens=50;settings.v76=1;saveSet()}
 
 
 /* ---------- init ---------- */
