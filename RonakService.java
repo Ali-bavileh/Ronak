@@ -50,6 +50,15 @@ public class RonakService extends Service {
     };
     private void startPoll() { if (polling) return; polling = true; hd.post(poll); }
 
+    // after a pause (call, long stop...) stay a foreground service for 30 min so the system does not kill the app
+    private boolean fgHold = false, relaxed = false;
+    private final Runnable relax = new Runnable() {
+        @Override public void run() {
+            relaxed = true; fgHold = false;
+            try { if (!playing) stopForeground(false); } catch (Exception e) { }
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -191,11 +200,19 @@ public class RonakService extends Service {
                 else startForeground(ID, n);
                 if (!playing) {
                     if (dismiss) {
+                        hd.removeCallbacks(relax); fgHold = false; relaxed = false;
                         stopForeground(true);
                         ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(ID);
                         return START_NOT_STICKY;
                     }
-                    stopForeground(false);
+                    if (relaxed) {
+                        stopForeground(false);
+                    } else if (!fgHold) {
+                        fgHold = true;
+                        hd.postDelayed(relax, 30L * 60L * 1000L);
+                    }
+                } else {
+                    hd.removeCallbacks(relax); fgHold = false; relaxed = false;
                 }
                 ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, n);
             }
@@ -210,6 +227,7 @@ public class RonakService extends Service {
         try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception e) {}
         try { session.release(); } catch (Exception e) {}
         hd.removeCallbacks(poll);
+        hd.removeCallbacks(relax);
         super.onDestroy();
     }
 }
