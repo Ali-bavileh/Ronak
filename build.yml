@@ -6,6 +6,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KB: ${{ secrets.KEYSTORE_BASE64 }}
+      KP: ${{ secrets.KEYSTORE_PASSWORD }}
+      KA: ${{ secrets.KEYSTORE_ALIAS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,14 +45,46 @@ jobs:
           s=s.replace('</manifest>',perms+'</manifest>')
           svc='<service android:name=".RonakService" android:exported="false" android:foregroundServiceType="mediaPlayback" />'
           s=s.replace('</application>',svc+'</application>')
+          s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
           open(p,'w',encoding='utf-8').write(s)
           PY
-      - name: Build debug APK
+      - name: Signing key (only if secrets exist)
+        run: |
+          if [ -n "$KB" ] && [ -n "$KP" ] && [ -n "$KA" ]; then
+            echo "$KB" | base64 -d > "$GITHUB_WORKSPACE/ronak.jks"
+            echo "SIGNED=1" >> $GITHUB_ENV
+            python3 - <<'PY'
+          import re,sys
+          p='android/app/build.gradle'
+          s=open(p,encoding='utf-8').read()
+          s2=re.sub(r'(buildTypes\s*\{\s*release\s*\{)', r'\1\n            signingConfig signingConfigs.release', s, count=1)
+          if s2==s: print('buildTypes.release not found'); sys.exit(1)
+          sc='''    signingConfigs {
+                  release {
+                      storeFile file(System.getenv("GITHUB_WORKSPACE") + "/ronak.jks")
+                      storePassword System.getenv("KP")
+                      keyAlias System.getenv("KA")
+                      keyPassword System.getenv("KP")
+                  }
+              }
+              buildTypes {'''
+          s3=s2.replace('buildTypes {',sc,1)
+          open(p,'w',encoding='utf-8').write(s3)
+          print('signing configured')
+          PY
+          else
+            echo "No signing secrets: building debug APK"
+          fi
+      - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if [ "$SIGNED" = "1" ]; then ./gradlew assembleRelease --no-daemon; else ./gradlew assembleDebug --no-daemon; fi
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          if [ "$SIGNED" = "1" ]; then cp android/app/build/outputs/apk/release/*.apk out/Ronak.apk; else cp android/app/build/outputs/apk/debug/app-debug.apk out/Ronak.apk; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Ronak-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Ronak-apk
+          path: out/Ronak.apk

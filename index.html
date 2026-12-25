@@ -311,7 +311,7 @@ body[data-theme=light] .mre{background:#0000000d}
 .fv{color:var(--accent)}
 .sortbar{display:flex;padding:2px 4px 8px}.sortbar button{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);padding:6px 10px;border-radius:10px;background:var(--card)}
 .plh{display:flex;align-items:center;gap:8px;padding:4px 4px 8px}.plh b{flex:1;font-size:16px}.plh button{font-size:12px;padding:7px 11px;border-radius:10px;background:var(--card)}
-#sortList button.on{color:var(--accent);font-weight:700}
+#sortList button.on{font-weight:600}
 #plPick button small{margin-right:auto;color:var(--mut)}
 .plnew{display:flex;gap:8px;padding:10px 4px 4px}.plnew .search{flex:1}
 button.row{width:100%;text-align:right}
@@ -600,6 +600,26 @@ body[data-theme=light] #bgPage{background:#fff;color:var(--tx)}
 #logBody li{margin:2px 0}
 #logBody li small{display:block;opacity:.6;font-size:12.5px;line-height:1.8}
 #logBody u{text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* v7.9.2 unified small menus (cards) */
+:root{--popbg:#26262b;--popw:min(68vw,272px)}
+body{--popsel:color-mix(in srgb,var(--accent) 12%,transparent)}
+body[data-theme=light]{--popbg:#ffffff}
+#vzPop.nm,#vzPop,.sheet.pop{background:var(--popbg)!important;border:1px solid #ffffff14;border-radius:24px;box-shadow:0 18px 50px #000b;padding:8px}
+body[data-theme=light] #vzPop,body[data-theme=light] .sheet.pop{border-color:#0000001a;box-shadow:0 14px 40px #0003}
+#vzPop,#vzPop.nm{width:var(--popw)}
+.sheet.pop{left:auto;right:auto;bottom:auto;top:0;width:var(--popw);max-height:min(64vh,460px);overflow-y:auto;transform:scale(.96);transform-origin:top center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,transform .14s,visibility 0s .14s}
+.sheet.pop.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .14s,transform .14s}
+.sheet.pop h3{position:static;margin:0;padding:8px 12px 6px;background:transparent;font-size:13px;font-weight:600;opacity:.6}
+.sheet.pop h3 .ib{display:none}
+.sheet.pop .mlist button,.sheet.pop .chips button,#vzPop>button{display:flex;align-items:center;width:100%;padding:11px 12px;border-radius:16px;font-size:15px;gap:12px;background:transparent!important;box-shadow:none!important;border:0;text-align:right;color:var(--tx)}
+.sheet.pop .chips{display:flex;flex-direction:column;gap:2px;margin:0}
+.sheet.pop .mlist button:active,.sheet.pop .chips button:active,#vzPop>button:active{background:var(--popsel)!important}
+.sheet.pop .mlist button.on,.sheet.pop .chips button.on,#vzPop>button.on{background:var(--popsel)!important;color:var(--tx);font-weight:600}
+.sheet.pop .mlist .ic{width:26px}
+.psep{height:1px;background:#ffffff1a;margin:5px 10px}
+body[data-theme=light] .psep{background:#0000001a}
+#sortList button.on{color:var(--tx)}
 </style>
 </head>
 <body data-theme="graphite">
@@ -754,7 +774,7 @@ body[data-theme=light] #bgPage{background:#fff;color:var(--tx)}
   <div class="sheet" id="shFold"><h3>انتخاب پوشه‌ها <button class="ib" data-close>✕</button></h3><div class="chips" style="margin:0 0 8px"><button id="fAll">همه روشن</button><button id="fNone">همه خاموش</button></div><div id="fBody"></div></div>
 
   <div class="sheet" id="shVz"><div class="sph"><button class="ib" data-close>→</button><b class="vzt">تنظیمات ویژوالایزر</b></div><div class="vzd">ظاهر و رفتار ویژوالایزر رو از اینجا تنظیم کن. تغییرها همون لحظه ذخیره می‌شن و روی همه‌ی مدل‌ها اثر دارن.</div><div id="vzBody"></div></div>
-  <div class="sheet" id="shSleep">
+  <div class="sheet pop" id="shSleep">
     <h3>⏳ تایمر خواب <button class="ib" data-close>✕</button></h3>
     <div class="chips" id="sleepOpts"></div>
   </div>
@@ -765,8 +785,8 @@ body[data-theme=light] #bgPage{background:#fff;color:var(--tx)}
   <div class="sheet" id="shAud"><h3>🎚 اطلاعات صدا <button class="ib" data-close>✕</button></h3><div id="audBody"></div></div>
   <div class="sheet" id="shInfo"><h3>ⓘ اطلاعات آهنگ <button class="ib" data-close>✕</button></h3><div id="infoBody"></div></div>
 
-  <div class="sheet" id="shSort"><h3>مرتب‌سازی <button class="ib" data-close>✕</button></h3><div class="mlist" id="sortList"></div></div>
-  <div class="sheet" id="shPl"><h3><span id="plHead">لیست پخش</span> <button class="ib" data-close>✕</button></h3>
+  <div class="sheet pop" id="shSort"><h3>مرتب‌سازی <button class="ib" data-close>✕</button></h3><div class="mlist" id="sortList"></div></div>
+  <div class="sheet pop" id="shPl"><h3><span id="plHead">لیست پخش</span> <button class="ib" data-close>✕</button></h3>
     <div class="mlist" id="plPick"></div>
     <div class="plnew"><input class="search" id="plName" placeholder="اسم لیست جدید…" style="display:block"><button id="plMk" class="btn">ساخت</button></div></div>
   <div class="sheet" id="shSpd"><h3>سرعت پخش و گام صدا <button class="ib" data-close>✕</button></h3><div class="chips" id="spdChips"></div>
@@ -787,7 +807,7 @@ body[data-theme=light] #bgPage{background:#fff;color:var(--tx)}
     <div class="hint" id="helpBody" style="font-size:13.5px;line-height:2.1"></div>
   </div>
 
-    <div class="sheet" id="shTrk"><h3><span id="trkTt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;margin-left:10px;font-size:15px"></span><button class="ib" data-close>✕</button></h3><div class="mlist" id="trkList"></div></div>
+    <div class="sheet pop" id="shTrk"><h3><span id="trkTt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;margin-left:10px;font-size:15px"></span><button class="ib" data-close>✕</button></h3><div class="mlist" id="trkList"></div></div>
 
   <div class="sheet" id="shEdit"><h3>ویرایش تگ <button class="ib" data-close>✕</button></h3>
     <div class="lbl">عنوان</div><input class="search" id="edT" style="margin:0;width:100%">
@@ -848,6 +868,7 @@ const store={get(k,d){try{const v=localStorage.getItem('rp_'+k);return v?JSON.pa
 const T=[]; let queue=[],qi=-1,shuffle=false,repeat=0;
 let tab='songs',filter=null,favs=new Set(store.get('favs',[]));
 hist=store.get('hist',[]);cnt=store.get('cnt',{});
+const APP_VER='۷.۹.۲';
 const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:false};
 let settings=Object.assign({},DEFAULTS,store.get('set',{}));if(settings.theme==='light')settings.theme='graphite';
 let myBg=store.get('mybg',null);
@@ -1459,7 +1480,7 @@ const ICM={lock:LK,song:'<svg width="14" height="14" viewBox="0 0 24 24" fill="c
 const ICSH='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2 1.4-1.4zM14.5 4l2.0 2-12.5 12.5 1.4 1.4L18 7.5l2 2V4h-5.5zm.5 9.8-1.4 1.4 3.4 3.4-2 2H20v-5.5l-2 2-3-3.3z"/></svg>';
 let vzLast=Date.now();
 function drawChip(){$('#vzName').textContent=VMODES[settings.viz];const g=settings.vzGuard!==false,m=settings.vzMode||'lock';$('#vzLock').innerHTML=(g?LK:UL)+((m!=='lock'||settings.vzShuf)?'<i class="vzdot"></i>':'');$('#vzLock').classList.toggle('open',!g);$('#vzChip').style.display=settings.view==='cover'?'none':''}
-function vzAuto(){const n=VMODES.length;let k=settings.viz;if(settings.vzShuf){do{k=Math.floor(Math.random()*n)}while(k===settings.viz&&n>1)}else k=(k+1)%n;settings.viz=k;vzLast=Date.now();saveSet();drawChip();try{if(curCat==='look')buildSettings()}catch(e){}}
+function vzAuto(){const n=VMODES.length;let k=settings.viz;if(settings.vzShuf){do{k=Math.floor(Math.random()*n)}while(k===settings.viz&&n>1)}else k=(k+1)%n;settings.viz=k;vzLast=Date.now();saveSet();drawChip();try{if(curCat==='vizs')openCat('vizs')}catch(e){}}
 function vzNext(){if(settings.vzGuard!==false){toast('قفل بسته‌ست. برای تغییر، قفل رو باز کن');return}vzAuto()}
 setInterval(()=>{if(settings.vzMode==='time'&&!audio.paused&&Date.now()-vzLast>(settings.vzSec||30)*1000)vzAuto()},1000);
 const chk='<svg class="ck" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
@@ -1469,16 +1490,16 @@ function openPop(kind,ev){
   let it=[];
   if(kind==='auto'){const m=settings.vzMode||'lock';
     it=[['lock','بدون تغییر خودکار',ICM.lock,m==='lock'],['song','تغییر با هر آهنگ',ICM.song,m==='song'],['time','تغییر با زمان',ICM.time,m==='time'],['shuf','مخلوط کردن',ICSH,!!settings.vzShuf]];
-    p.innerHTML=it.map(([k,n,ic,on])=>`<button data-k="${k}"><span class="pi">${ic}</span><span class="pn">${n}</span>${on?chk:''}</button>`).join('')+(m==='time'?`<div class="chips pchips">${[10,30,60].map(v=>`<button data-sec="${v}" class="${(settings.vzSec||30)===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`:'');
+    p.innerHTML=it.map(([k,n,ic,on])=>`<button data-k="${k}" class="${on?'on':''}"><span class="pi">${ic}</span><span class="pn">${n}</span>${on?chk:''}</button>`).join('')+(m==='time'?`<div class="chips pchips">${[10,30,60].map(v=>`<button data-sec="${v}" class="${(settings.vzSec||30)===v?'on':''}">${v} ثانیه</button>`).join('')}</div>`:'');
     $$('#vzPop [data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.k;if(k==='shuf')settings.vzShuf=!settings.vzShuf;else{settings.vzMode=k;vzLast=Date.now()}saveSet();drawChip();openPopRe('auto')});
     $$('#vzPop [data-sec]').forEach(b=>b.onclick=e=>{e.stopPropagation();settings.vzSec=+b.dataset.sec;saveSet();openPopRe('auto')});
   }else if(kind==='mode'){
-    p.innerHTML=VMODES.map((n,i)=>`<button data-n="${i}"><span class="pn">${n}</span>${settings.viz===i?chk:''}</button>`).join('');
+    p.innerHTML=VMODES.map((n,i)=>`<button data-n="${i}" class="${settings.viz===i?'on':''}"><span class="pn">${n}</span>${settings.viz===i?chk:''}</button>`).join('');
     $$('#vzPop [data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();settings.viz=+b.dataset.n;vzLast=Date.now();saveSet();drawChip();closePop()});
   }else{
     const v=settings.view,bi='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/></svg>';
     it=[['cover','بدون ویژوالایزر'],['both','کنار کاور'],['ghost','پس‌زمینه‌ی محو'],['bgviz','تمام‌صفحه']];
-    p.innerHTML=it.map(([k,n])=>`<button data-v="${k}"><span class="pi">${bi}</span><span class="pn">${n}</span>${v===k?chk:''}</button>`).join('')+`<div class="psep"></div><button data-v="set"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span><span class="pn">تنظیمات</span></button>`;
+    p.innerHTML=it.map(([k,n])=>`<button data-v="${k}" class="${v===k?'on':''}"><span class="pi">${bi}</span><span class="pn">${n}</span>${v===k?chk:''}</button>`).join('')+`<div class="psep"></div><button data-v="set"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span><span class="pn">تنظیمات</span></button>`;
     $$('#vzPop [data-v]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.v;closePop();if(k==='set'){openVzSheet();return}settings.view=k;saveSet();applyView();setImm(false);lastTouch=Date.now()});
   }
   p.classList.toggle('nm',kind==='mode');p.dataset.k=kind;p.classList.add('on');
@@ -1908,7 +1929,20 @@ cv.onclick=()=>{if(cv._mv){cv._mv=false;return}if(swallow){swallow=false;return}
 
 
 /* ---------- sheets, settings ---------- */
-function openSheet(id){if(id==='#shMenu'){try{drawRecent()}catch(e){}}$('#scrim').classList.add('on');$(id).classList.add('open')}
+window._lastTap=null;
+addEventListener('pointerdown',e=>{try{const b=e.target.closest('button,.mre,.row,[data-m]');window._lastTap=b?b.getBoundingClientRect():null}catch(x){window._lastTap=null}},true);
+function placePop(el){
+  const par=el.offsetParent||document.body,pr=par.getBoundingClientRect(),W=pr.width,H=pr.height,w=el.offsetWidth,h=el.offsetHeight,r=window._lastTap;
+  let x=(W-w)/2,y=Math.max(8,H-h-96);
+  if(r&&r.width&&r.bottom>pr.top&&r.top<pr.bottom){
+    x=(r.left+r.width/2-pr.left)-w/2;
+    const below=r.bottom-pr.top+6,above=r.top-pr.top-h-6;
+    y=below+h<=H-8?below:(above>=8?above:Math.max(8,H-h-8));
+  }
+  x=Math.max(8,Math.min(W-w-8,x));
+  el.style.left=x+'px';el.style.top=y+'px';
+}
+function openSheet(id){if(id==='#shMenu'){try{drawRecent()}catch(e){}}const el=$(id);if(el.classList.contains('pop')){$('#scrim').classList.add('on','lite');el.classList.add('open');try{placePop(el)}catch(e){}return}$('#scrim').classList.add('on');el.classList.add('open')}
 function closeSheets(){$('#scrim').classList.remove('on','lite');$$('.sheet').forEach(s=>s.classList.remove('open'));document.body.classList.remove('menuopen');try{markNav()}catch(e){}}
 $('#scrim').onclick=closeSheets;$$('[data-close]').forEach(b=>b.onclick=closeSheets);
 const THEMES=[['neon','linear-gradient(135deg,#00e5ff,#b14dff)'],['amoled','linear-gradient(135deg,#fff,#444)'],['forest','linear-gradient(135deg,#3dff9a,#00b86b)'],['violet','linear-gradient(135deg,#c084fc,#6366f1)'],['sunset','linear-gradient(135deg,#ff6b6b,#ffd166)'],['amber','linear-gradient(135deg,#ffb300,#ff5e1a)'],['ice','linear-gradient(135deg,#6ee7ff,#3b82f6)'],['rose','linear-gradient(135deg,#ff4d8d,#ff9a5a)'],['light','linear-gradient(135deg,#f4f4fa,#6c2bd9)']];
@@ -1978,7 +2012,7 @@ function bgBadge(){bgMeasure(()=>{
   const sg=el.querySelector('[data-sg]');if(sg)sg.onclick=()=>{settings.bgCol=sg.dataset.sg;saveSet();applyBgCol();bgDraw()}})}
 function openBgPage(){if(!myBg){$('#bgIn').click();return}closeSettings();$('#bgPage').classList.add('open');bgDraw()}
 function closeBgPage(){$('#bgPage').classList.remove('open')}
-$('#bgBack').onclick=()=>{closeBgPage();openSettings();openCat('look')};
+$('#bgBack').onclick=()=>{closeBgPage();openSettings();openCat('play')};
 $('#bgPick').onclick=()=>$('#bgIn').click();
 $('#bgRst').onclick=()=>{['bgCol','bgOp','bgBlur','bgDim','bgScope'].forEach(k=>delete settings[k]);saveSet();applyBgCol();applyVz();bgDraw();toast('بازنشانی شد')};
 function cycleView(){const k=VIEWS.map(x=>x[0]),i=(k.indexOf(settings.view)+1)%k.length;settings.view=k[i];saveSet();applyView();toast('نمایش: '+VIEWS[i][1])}
@@ -1990,13 +2024,15 @@ $$('#shMenu [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;closeSheets
 function loadBgFile(f){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);myBg=c.toDataURL('image/jpeg',.72);store.set('mybg',myBg);
-  settings.bg='mine';delete settings.bgCol;saveSet();applyView();applyVz();bgLum=null;if($('#bgPage').classList.contains('open'))bgDraw();else if(curCat==='look'){openCat('look');openBgPage()}toast('پس‌زمینه تنظیم شد')};im.src=r.result};r.readAsDataURL(f)}
+  settings.bg='mine';delete settings.bgCol;saveSet();applyView();applyVz();bgLum=null;if($('#bgPage').classList.contains('open'))bgDraw();else if(curCat==='play'){openCat('play');openBgPage()}toast('پس‌زمینه تنظیم شد')};im.src=r.result};r.readAsDataURL(f)}
 $('#bgIn').onchange=e=>{const f=e.target.files[0];if(f)loadBgFile(f);e.target.value=''};
 
 let curCat=null;
 const CATS=[
   ['lang','🌐','زبان','زبان language فارسی'],
-  ['look','🎨','ظاهر','ظاهر تم رنگ پس‌زمینه عکس ویژوالایزر کاور تمام‌صفحه'],
+  ['look','🎨','ظاهر','ظاهر تم رنگ حالت تیره روشن کاور نوار پایین'],
+  ['play','▶️','صفحه‌ی پخش','صفحه پخش پس‌زمینه عکس نوار زمان کاور نمایش'],
+  ['vizs','📊','ویژوالایزر','ویژوالایزر مدل حساسیت تمام‌صفحه سبک باتری سبک‌سازی'],
   ['sound','🔊','صدا','صدا اکولایزر محو فید'],
   ['lib','📁','مجموعه موسیقی و تگ‌ها','کتابخانه آهنگ پوشه افزودن تگ'],
   ['out','🎧','هدست، بلوتوث و بلندگوها','هدست بلوتوث ایرپاد اسپیکر خروجی اتصال قطع'],
@@ -2030,16 +2066,19 @@ const buildSettings=()=>{if(curCat)openCat(curCat)};
 const PAGES={
  lang:()=>`<div class="chips"><button class="on">فارسی</button><button disabled style="opacity:.4">English (به‌زودی)</button></div>`,
  look:()=>`<div class="lbl">حالت</div><div class="chips">${MODES.map(([k,n])=>`<button data-md="${k}" class="${settings.theme===k?'on':''}">${n}</button>`).join('')}</div><div class="lbl">رنگ اصلی</div><div class="sw" id="accents">${ACCENTS.map(c=>`<button data-ac="${c}" style="background:${c}" class="${(settings.accent||(settings.theme==='light'?'#e07b00':'#ff9500'))===c?'on':''}"></button>`).join('')}</div>`+tgH('tgCover','رنگ خودکار از کاور آلبوم',settings.cover)
-   +`<div class="lbl">صفحه‌ی پخش</div><div class="chips">${chH(VIEWS,settings.view,'data-vw')}</div>
+   +`<div class="lbl">شکل نوار پایین</div><div class="chips">${chH([['flat','تخت'],['pill','قرص شناور']],settings.nav||'flat','data-nv')}</div>`,
+ play:()=>`<div class="lbl">نمایش صفحه‌ی پخش</div><div class="chips">${chH(VIEWS,settings.view,'data-vw')}</div>
    <div class="lbl">پس‌زمینه‌ی صفحه‌ی پخش</div><div class="chips">${chH(BGS,settings.bg,'data-bg')}</div>
    ${myBg?'<div class="chips"><button id="bgDel">حذف عکس</button></div>':''}
    <div class="hint">پس‌زمینه‌ی «عکس من» از عکس‌های خودت ساخته می‌شه و فقط روی همین دستگاه می‌مونه.</div>
-   <div class="lbl">نوار زمان آهنگ</div><div class="chips">${chH([['wave','موجی'],['bars','شکل موج'],['plain','ساده']],settings.seekStyle||'wave','data-sk')}</div>
    ${settings.bg==='mine'&&myBg?'<button class="srow" id="bgSet"><span class="ic">🖼</span>تنظیم پس‌زمینه‌ی من (رنگ، شفافیت، تاری)</button>':''}
-   <div class="lbl">شکل نوار پایین</div><div class="chips">${chH([['flat','تخت'],['pill','قرص شناور']],settings.nav||'flat','data-nv')}</div>
-   <div class="lbl">مدل ویژوالایزر</div><div class="chips viz-strip">${VMODES.map((n,i)=>`<button data-vz="${i}" class="${settings.viz===i?'on':''}">${n}</button>`).join('')}</div>`
-   +tgH('tgAuto','ویژوالایزر تمام‌صفحه‌ی خودکار',settings.auto)+tgH('tgLite','حالت سبک ویژوالایزر (برای گوشی‌های ضعیف)',settings.vzLite)+tgH('tgBat','حالت سبک خودکار وقتی باتری زیر ۲۰٪ شد',settings.batSave!==false)+tgH('tgIdle','آروم‌تر شدن ویژوالایزر بعد از ۱ دقیقه بدون لمس',settings.vzIdle!==false)
-   +`<div class="lbl">زمان ورود به تمام‌صفحه</div><div class="chips" id="autoTimeChips">${[[5,'۵ ثانیه'],[10,'۱۰ ثانیه'],[15,'۱۵ ثانیه'],[30,'۳۰ ثانیه']].map(([v,n])=>`<button data-at="${v}" class="${(settings.autoTime||10)===v?'on':''}">${n}</button>`).join('')}</div>`,
+   <div class="lbl">نوار زمان آهنگ</div><div class="chips">${chH([['wave','موجی'],['bars','شکل موج'],['plain','ساده']],settings.seekStyle||'wave','data-sk')}</div>`,
+ vizs:()=>`<div class="lbl">مدل ویژوالایزر</div><div class="chips viz-strip">${VMODES.map((n,i)=>`<button data-vz="${i}" class="${settings.viz===i?'on':''}">${n}</button>`).join('')}</div>
+   <button class="srow" id="vzOpen"><span class="ic">🎛</span>حساسیت، شفافیت، رنگ و تاری</button>`
+   +tgH('tgAuto','ویژوالایزر تمام‌صفحه‌ی خودکار',settings.auto)
+   +`<div class="lbl">زمان ورود به تمام‌صفحه</div><div class="chips" id="autoTimeChips">${[[5,'۵ ثانیه'],[10,'۱۰ ثانیه'],[15,'۱۵ ثانیه'],[30,'۳۰ ثانیه']].map(([v,n])=>`<button data-at="${v}" class="${(settings.autoTime||10)===v?'on':''}">${n}</button>`).join('')}</div>
+   <div class="lbl">سبک‌سازی و صرفه‌جویی باتری</div>`
+   +tgH('tgLite','حالت سبک ویژوالایزر (برای گوشی‌های ضعیف)',settings.vzLite)+tgH('tgBat','حالت سبک خودکار وقتی باتری زیر ۲۰٪ شد',settings.batSave!==false)+tgH('tgIdle','آروم‌تر شدن ویژوالایزر بعد از ۱ دقیقه بدون لمس',settings.vzIdle!==false),
  sound:()=>`<button class="srow" id="goEq"><span class="ic">🎚</span>اکولایزر ۱۰ باندی و پریست‌ها</button>`+tgH('tgFade','محو نرم صدا بین آهنگ‌ها',settings.fade),
  lib:()=>`<button class="srow" id="lScan"><span class="ic">🔍</span>اسکن و آمار کتابخانه</button><button class="srow" id="lAdd"><span class="ic">🎵</span>افزودن آهنگ</button><button class="srow" id="lDir"><span class="ic">📁</span>افزودن پوشه</button><button class="srow" id="lClr"><span class="ic">🗑</span>پاک کردن لیست آهنگ‌ها (فایل‌ها پاک نمی‌شن)</button><div class="hint">${T.length} آهنگ در لیست. اسکن خودکار حافظه فقط توی اپ اندروید هست.</div>`,
  out:()=>NATIVE?tgH('tgResume','شروع خودکار پخش بعد از وصل شدن خروجی',settings.outResume)+tgH('tgPause','توقف پخش بعد از قطع شدن اتصال',settings.outPause)+`<div class="lbl">خروجی‌های صدای این گوشی</div><div id="outList"></div><button class="srow" id="outPick"><span class="ic">🔀</span>تغییر خروجی صدا</button><div class="hint">با این دکمه پنجره‌ی خود اندروید برای انتخاب بین اسپیکر، هدفون و بلوتوث باز می‌شه. اگه چیزی باز نشد، تنظیمات بلوتوث گوشی باز می‌شه.</div>`:tgH('tgResume','شروع خودکار پخش بعد از وصل شدن خروجی',settings.outResume)+tgH('tgPause','توقف پخش بعد از قطع شدن اتصال',settings.outPause)
@@ -2052,14 +2091,14 @@ const PAGES={
    <button class="btn" id="bkPick" style="display:block;width:100%;margin:6px 0;text-align:center;background:var(--card)!important;color:var(--tx)!important">انتخاب فایل پشتیبان و بازیابی</button>
    <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
    <div class="lbl" style="margin-top:18px">بازیابی از متن (پشتیبان‌های قدیمی)</div><textarea class="search" id="bkIn" placeholder="متن پشتیبان قدیمی رو اینجا بچسبون"></textarea><div class="chips"><button id="bkApply">اعمال</button></div>`,
- adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۷.۹.۱</div>`
+ adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ${APP_VER}</div>`
 };
 const TITLES=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
 function openCat(k){
   curCat=k;$('#spTitle').textContent=TITLES[k];$('#spQ').style.display='none';$('#spBody').innerHTML=PAGES[k]();
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
   const rr=()=>openCat(k);
-  if(k==='look'){
+  if(k==='look'||k==='play'||k==='vizs'){
     $$('[data-md]').forEach(b=>b.onclick=()=>{settings.theme=b.dataset.md;saveSet();applyTheme();updateNow();rr()});
     $$('[data-ac]').forEach(b=>b.onclick=()=>{settings.accent=b.dataset.ac;settings.cover=false;saveSet();resetAccent();updateNow();rr()});
     on('#tgCover',()=>{settings.cover=!settings.cover;saveSet();resetAccent();updateNow();rr()});
@@ -2067,7 +2106,7 @@ function openCat(k){
     $$('[data-bg]').forEach(b=>b.onclick=()=>{const v=b.dataset.bg;if(v==='mine'&&!myBg){$('#bgIn').click();return}if(v==='mine'&&settings.bg==='mine'){openBgPage();return}settings.bg=v;saveSet();applyView();applyVz();rr()});
     $$('[data-vz]').forEach(b=>b.onclick=()=>{settings.viz=+b.dataset.vz;saveSet();drawChip();rr()});
     $$('[data-sk]').forEach(b=>b.onclick=()=>{settings.seekStyle=b.dataset.sk;saveSet();rr()});
-    on('#bgSet',openBgPage);
+    on('#bgSet',openBgPage);on('#vzOpen',()=>openVzSheet());
     $$('[data-nv]').forEach(b=>b.onclick=()=>{settings.nav=b.dataset.nv;saveSet();applyNav();rr()});
     on('#bgDel',()=>{myBg=null;store.set('mybg',null);if(settings.bg==='mine')settings.bg='gradient';saveSet();applyView();rr()});
     on('#tgAuto',()=>{settings.auto=!settings.auto;saveSet();rr()});
@@ -2081,9 +2120,17 @@ function openCat(k){
   if(k==='lock'){$$('[data-lk]').forEach(b=>b.onclick=()=>{settings.lkMode=b.dataset.lk;saveSet();if(window.ronakPush)ronakPush();rr()})}
   if(k==='bk'){
     const body=()=>JSON.stringify({v:2,settings,eq,cust,favs:[...favs],ov});
-    const applyBk=txt=>{try{const d=JSON.parse(txt);
-      if(d.settings)settings=Object.assign({},DEFAULTS,d.settings);if(d.eq)Object.assign(eq,d.eq);if(d.cust)cust=d.cust;if(d.favs)favs=new Set(d.favs);
-      if(d.ov){ov=d.ov;store.set('ov',ov);T.forEach(refreshTags)}
+    const applyBk=txt=>{try{
+      if(typeof txt!=='string'||txt.length>8e6)throw 0;
+      const d=JSON.parse(txt,(k,v)=>(k==='__proto__'||k==='constructor'||k==='prototype')?undefined:v);
+      const isO=o=>o&&typeof o==='object'&&!Array.isArray(o),num=(v,a,b,df)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):df,str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+      if(!isO(d))throw 0;
+      if(isO(d.settings))settings=Object.assign({},DEFAULTS,d.settings);
+      if(isO(d.eq)){const e=d.eq;if(Array.isArray(e.g)&&e.g.length===10)eq.g=e.g.map(v=>num(v,-15,15,0));['pre','bass','treb'].forEach(k=>{if(k in e)eq[k]=num(e[k],-15,15,0)});
+        if('p' in e)eq.p=str(e.p,60);['on','mono','auto'].forEach(k=>{if(k in e)eq[k]=!!e[k]});if('pan' in e)eq.pan=num(e.pan,-1,1,0);if('rev' in e)eq.rev=num(e.rev,0,1,0);if('size' in e)eq.size=[0,1,2].includes(e.size)?e.size:1}
+      if(isO(d.cust)){const c={};Object.keys(d.cust).slice(0,500).forEach(n=>{const a=d.cust[n];if(Array.isArray(a)&&a.length===10)c[str(n,60)]=a.map(v=>num(v,-15,15,0))});cust=c}
+      if(Array.isArray(d.favs))favs=new Set(d.favs.filter(x=>typeof x==='string').slice(0,100000).map(x=>x.slice(0,500)));
+      if(isO(d.ov)){const o={};Object.keys(d.ov).slice(0,100000).forEach(k=>{const v=d.ov[k];if(isO(v)){const r={};['title','artist','album'].forEach(f=>{if(typeof v[f]==='string')r[f]=v[f].slice(0,300)});o[k.slice(0,500)]=r}});ov=o;store.set('ov',ov);T.forEach(refreshTags)}
       saveSet();store.set('eq',eq);store.set('cp',cust);store.set('favs',[...favs]);applyTheme();applyEq();applyView();render();toast('بازیابی شد')}catch(e){toast('فایل پشتیبان معتبر نیست')}};
     on('#bkSave',async()=>{const data=body(),name='Ronak-backup-'+new Date().toISOString().slice(0,10)+'.json',P=NATIVE&&Capacitor.Plugins;
       if(P&&P.Filesystem&&P.Share){try{const w=await P.Filesystem.writeFile({path:name,data,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:'پشتیبان روناک',url:w.uri,dialogTitle:'ذخیره‌ی پشتیبان'});return}catch(e){if(e&&/cancel/i.test(String(e.message||e)))return}}
@@ -2284,7 +2331,8 @@ function trkMenu(t,pl){
    .concat(pl?[]:[['next',I.next,'پخش بعد از آهنگ فعلی'],['queue',I.queueAdd,'اضافه کردن به صف']]).concat([['pl',ICN.plus,'افزودن به لیست پخش']])
    .concat(pl?[]:[['prev',ICN.play,'پیش‌نمایش']]).concat([['stop',ICN.stop,stopAfter===t.id?'لغو «بعد از این آهنگ بس کن»':'بعد از این آهنگ بس کن'],['edit',I.edit,'ویرایش برچسب‌ها'],['aud',I.info,'اطلاعات صدا'],['spd',ICN.spd,'سرعت پخش و گام صدا'],['share',ICN.share,'اشتراک‌گذاری'],
     ['artist',I.person,'رفتن به خواننده: '+t.artist],['album',I.disc,'رفتن به آلبوم: '+t.album],['folder',I.folder,'رفتن به پوشه']]).concat(pl?[['out',ICN.out,'خروجی صدا']]:[]).concat([['del',I.del,'حذف از لیست (فایل پاک نمی‌شه)']]);
-  $('#trkList').innerHTML=it.map(([k,ic,n])=>`<button data-k="${k}"><span class="ic" style="filter:none">${ic}</span>${esc(n)}</button>`).join('');
+  {const G=k=>({fav:0,rmq:0,rmpl:0,next:1,queue:1,pl:1,artist:3,album:3,folder:3,out:3,del:4}[k]??2);let lg=-1;
+  $('#trkList').innerHTML=it.map(([k,ic,n])=>{const g=G(k),sep=(lg>=0&&g!==lg)?'<div class="psep"></div>':'';lg=g;return sep+`<button data-k="${k}"><span class="ic" style="filter:none">${ic}</span>${esc(n)}</button>`}).join('')}
   $$('#trkList button').forEach(b=>b.onclick=()=>{closeSheets();trkAct(b.dataset.k,t)});
   openSheet('#shTrk');
 }
@@ -2535,13 +2583,12 @@ tip('lib',['lib','nav'],1000);
    '• نگه داشتن انگشت روی هر آهنگ یا زدن ⋯ کنارش، منوی آهنگ را باز می‌کنه.<br>'+
    '• افزودن آهنگ و اسکن از منوی ☰ پایین صفحه است.<br>'+
    '• نوار پایین با تنظیمات: صف، پخش، کتابخانه، جستجو و منو.<br><br>'+
-   'روناک • نسخه‌ی ۵.۶';
+   'روناک • نسخه‌ی '+APP_VER;
 })();
 
 /* v7.9: menu, recent settings shortcuts, changelog */
-const APP_VER='۷.۹.۱';
 try{$('#mVer').textContent='نسخه‌ی '+APP_VER}catch(e){}
-const RC_NAMES={lang:'زبان',look:'ظاهر',sound:'صدا',lib:'کتابخانه',out:'هدست و بلوتوث',notif:'اعلان‌ها',widget:'ویجت',lock:'قفل صفحه',adv:'پیشرفته',bk:'پشتیبان‌گیری'};
+const RC_NAMES={lang:'زبان',look:'ظاهر',play:'صفحه‌ی پخش',vizs:'ویژوالایزر',sound:'صدا',lib:'کتابخانه',out:'هدست و بلوتوث',notif:'اعلان‌ها',widget:'ویجت',lock:'قفل صفحه',adv:'پیشرفته',bk:'پشتیبان‌گیری'};
 function noteRecent(id){
   if(!RC_NAMES[id]||(typeof catLocked==='function'&&catLocked(id)))return;
   let r=store.get('recent',[]);if(!Array.isArray(r))r=[];
@@ -2569,6 +2616,12 @@ function drawRecent(){
 })();
 
 const CHANGELOG=[
+ ['۷.۹.۲',[
+  'منوهای کوچیک (⋯ آهنگ، مرتب‌سازی، لیست پخش، تایمر خواب، ویژوالایزر) به‌شکل کارت باریک و یک‌دست کنار دکمه باز می‌شن، با قرص انتخاب کم‌رنگ',
+  'تنظیمات «ظاهر» به سه بخش تقسیم شد: [[ظاهر|look]]، [[صفحه‌ی پخش|play]] و [[ویژوالایزر|vizs]]',
+  'امنیت: اعتبارسنجی فایل پشتیبان هنگام بازیابی، بستن اجازه‌ی محتوای ناامن (mixed content) و بستن بکاپ خودکار گوگل',
+  'نسخه‌ی پکیج‌های ساخت دیگه خودکار به نسخه‌ی بزرگ‌تر نمی‌پره'
+ ]],
  ['۷.۹.۱',[
   'اکولایزر: کم شدن خودکار بلندی نصف شد، پس تفاوت اکولایزر واضح‌تر شنیده می‌شه',
   'دکمه‌ی «مقایسه» توی صفحه‌ی اکولایزر: بین «با اکولایزر» و «بدون اکولایزر» با بلندی یکسان عوض می‌کنه',
@@ -2576,7 +2629,7 @@ const CHANGELOG=[
  ]],
  ['۷.۹',[
   'منوی جدید: فقط سه ردیف (تنظیمات، گزارش تغییرات، راهنما)؛ زیر «تنظیمات» میانبر بخش‌هایی که تازه استفاده کردی می‌آد',
-  'صرفه‌جویی باتری: ویژوالایزر بعد از یک دقیقه بدون لمس آروم‌تر می‌شه و وقتی باتری زیر ۲۰٪ بره [[حالت سبک|look]] خودکار روشن می‌شه',
+  'صرفه‌جویی باتری: ویژوالایزر بعد از یک دقیقه بدون لمس آروم‌تر می‌شه و وقتی باتری زیر ۲۰٪ بره [[حالت سبک|vizs]] خودکار روشن می‌شه',
   'اعلان پخش بعد از توقف (مثلاً بعد از تماس طولانی) تا ۳۰ دقیقه می‌مونه تا سیستم برنامه رو نبنده',
   'بخش «گزارش تغییرات» اضافه شد'
  ]],
@@ -2604,7 +2657,7 @@ const CHANGELOG=[
  ['۷.۰ تا ۷.۴',[
   'نوار زمان موجی و «شکل موج»، چیدمان افقی صفحه‌ی پخش',
   'اکولایزر کوچک روی آهنگ در حال پخش',
-  '[[پس‌زمینه‌ی من|look]] با عکس خودت',
+  '[[پس‌زمینه‌ی من|play]] با عکس خودت',
   'توقف خودکار پخش هنگام تماس و ادامه بعد از قطع تماس (حتی تماس هندزفری ماشین)',
   'اعلان پخش با قلب، بعدی/قبلی و دکمه‌ی بستن'
  ]]

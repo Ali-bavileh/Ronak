@@ -1,7 +1,7 @@
 {
   "appId": "ir.bavileh.ronak",
-  "appName": "Ronak",
+  "appName": "روناک",
   "webDir": "www",
   "backgroundColor": "#000000",
-  "android": { "allowMixedContent": true }
+  "android": { "allowMixedContent": false }
 }
