@@ -699,21 +699,22 @@ body[data-theme=light] #bgPage{background:#fff;color:var(--tx)}
     </div>
     <div class="eqtop" style="margin-top:8px">
       <button id="presBtn"><span id="presName">عادی</span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg></button>
+      <button id="eqCmp" title="مقایسه با بلندی یکسان" style="padding:8px 14px;border-radius:18px;background:var(--card);font-size:13px">⚖ مقایسه</button>
       <button class="ib" id="eqSave" title="ذخیره پریست"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg></button>
       <button class="ib" id="eqReset" title="بازنشانی"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
     </div>
     <div class="eqbody">
       <div class="eqp on" id="ep-b">
         <div class="eq" id="eqBands"></div>
-        <div class="hint">هر میله یک فرکانسه. بالا = پررنگ‌تر، پایین = کم‌رنگ‌تر (از ‎−۱۲ تا ‎+۱۲ دسی‌بل).</div>
+        <div class="hint">هر میله یک فرکانسه. بالا = پررنگ‌تر، پایین = کم‌رنگ‌تر (از ‎−۱۵ تا ‎+۱۵ دسی‌بل).</div>
       </div>
       <div class="eqp" id="ep-t">
         <div class="lbl">پیش‌تقویت: <span class="v"><span id="preV">0</span> dB</span></div>
         <input type="range" id="pre" min="-12" max="12" step="0.5" value="0">
         <div class="lbl">باس: <span class="v"><span id="bassV">0</span> dB</span></div>
-        <input type="range" id="bass" min="-12" max="12" step="0.5" value="0">
+        <input type="range" id="bass" min="-15" max="15" step="0.5" value="0">
         <div class="lbl">ترِبل: <span class="v"><span id="trebV">0</span> dB</span></div>
-        <input type="range" id="treb" min="-12" max="12" step="0.5" value="0">
+        <input type="range" id="treb" min="-15" max="15" step="0.5" value="0">
         <div class="lbl">بالانس چپ / راست: <span id="panV">وسط</span></div>
         <input type="range" id="pan" min="-100" max="100" step="5" value="0">
         <div class="tg" id="tgMono"><span>صدای مونو (ادغام دو کانال)</span><i></i></div>
@@ -1264,22 +1265,24 @@ function initAudio(){
     ready=true;applyEq();
   }catch(e){toast('اکولایزر در این مرورگر فعال نشد')}
 }
-let chainG,dirG,chainOn=null,routeT=0;
+let chainG,dirG,chainOn=null,routeT=0,cmp=0,dirLvl=1;
+function eqNetDb(){const W=[.9,1,1,1,1,.9,.8,.6,.4,.2],m=eq.g.reduce((a,v,i)=>a+v*W[i],0)/W.reduce((a,b)=>a+b,0),hd=eq.auto!==false?Math.max(0,...eq.g,eq.bass,eq.treb)*.45+(eq.rev>0?.8:0):0;return eq.pre-hd+m+eq.bass*.3+eq.treb*.1}
 function setRoute(want){
   if(!ready||want===chainOn)return;chainOn=want;clearTimeout(routeT);
   const t=ac.currentTime,sm=(p,v)=>{try{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.015)}catch(e){p.value=v}};
   if(want){try{src.connect(preN)}catch(e){}sm(chainG.gain,1);sm(dirG.gain,0)}
-  else{sm(chainG.gain,0);sm(dirG.gain,1);routeT=setTimeout(()=>{if(!chainOn){try{src.disconnect(preN)}catch(e){}}},200)}
+  else{sm(chainG.gain,0);sm(dirG.gain,dirLvl);routeT=setTimeout(()=>{if(!chainOn){try{src.disconnect(preN)}catch(e){}}},200)}
 }
 function applyEq(){
   store.set('eq',eq);
   if(!ready)return;
   const on=eq.on!==false;
-  const neutral=!on||(eq.g.every(v=>!v)&&!eq.pre&&!eq.bass&&!eq.treb&&!eq.mono&&!(eq.pan||0)&&!(eq.rev||0));
-  setRoute(!neutral);
+  const neutral=!on||cmp===1||(eq.g.every(v=>!v)&&!eq.pre&&!eq.bass&&!eq.treb&&!eq.mono&&!(eq.pan||0)&&!(eq.rev||0));
+  const net=eqNetDb();dirLvl=(on&&cmp===1)?Math.pow(10,Math.min(0,net)/20):1;
   const sm=(p,v)=>{try{p.cancelScheduledValues(ac.currentTime);p.setTargetAtTime(v,ac.currentTime,.04)}catch(e){p.value=v}};
+  const wasOn=chainOn;setRoute(!neutral);if(!chainOn||wasOn===chainOn)sm(dirG.gain,chainOn?0:dirLvl);
   filters.forEach((f,i)=>sm(f.gain,on?eq.g[i]:0));
-  const hd=on&&eq.auto!==false?Math.max(0,...eq.g,eq.bass,eq.treb)*.9+(eq.rev>0?1.5:0):0;sm(preN.gain,on?Math.pow(10,(eq.pre-hd)/20):1);sm(bassN.gain,on?eq.bass:0);sm(trebN.gain,on?eq.treb:0);
+  const hd=on&&eq.auto!==false?Math.max(0,...eq.g,eq.bass,eq.treb)*.45+(eq.rev>0?.8:0):0;const cm=(on&&cmp===2)?Math.max(0,net):0;sm(preN.gain,on?Math.pow(10,(eq.pre-hd-cm)/20):1);sm(bassN.gain,on?eq.bass:0);sm(trebN.gain,on?eq.treb:0);
   monoN.channelCountMode=eq.mono?'explicit':'max';monoN.channelCount=eq.mono?1:2;
   sm(panN.pan,eq.pan||0);
   const wantRev=(eq.rev||0)>0;if(wantRev&&!revOn){panN.connect(convN);revOn=true}else if(!wantRev&&revOn){panN.disconnect(convN);revOn=false}
@@ -1289,8 +1292,8 @@ const presLabel=()=>eq.p||'سفارشی';
 function buildEq(){
   $('#presName').textContent=presLabel();
   $('#eqPow').classList.toggle('on',eq.on!==false);$('#eqPage').classList.toggle('off',eq.on===false);
-  $('#eqBands').innerHTML=FREQ.map((f,i)=>`<div><span>${eq.g[i]>0?'+':''}${eq.g[i]}</span><div class="sl"><input type="range" min="-12" max="12" step="1" value="${eq.g[i]}" data-b="${i}"></div><span>${f>=1000?f/1000+'k':f}</span></div>`).join('');
-  const fillB=r=>{const p=(+r.value+12)/24*100;r.style.setProperty('--s',Math.min(50,p)+'%');r.style.setProperty('--e',Math.max(50,p)+'%')};
+  $('#eqBands').innerHTML=FREQ.map((f,i)=>`<div><span>${eq.g[i]>0?'+':''}${eq.g[i]}</span><div class="sl"><input type="range" min="-15" max="15" step="1" value="${eq.g[i]}" data-b="${i}"></div><span>${f>=1000?f/1000+'k':f}</span></div>`).join('');
+  const fillB=r=>{const p=(+r.value+15)/30*100;r.style.setProperty('--s',Math.min(50,p)+'%');r.style.setProperty('--e',Math.max(50,p)+'%')};
   $$('#eqBands input').forEach(fillB);
   $$('#eqBands input').forEach(r=>r.oninput=()=>{fillB(r);eq.g[+r.dataset.b]=+r.value;eq.p='';applyEq();r.parentNode.firstChild.textContent=(r.value>0?'+':'')+r.value;$('#presName').textContent=presLabel()});
   [['pre','pre'],['bass','bass'],['treb','treb']].forEach(([id,k])=>{const r=$('#'+id);r.value=eq[k];$('#'+id+'V').textContent=eq[k];
@@ -1310,7 +1313,9 @@ function buildPresets(){
 }
 $('#preQ').oninput=buildPresets;
 function openEq(){closeSheets();$('#eqPage').classList.add('open');buildEq();lastTouch=Date.now()}
-function closeEq(){$('#eqPage').classList.remove('open')}
+function cmpEnd(){if(cmp){cmp=0;try{applyEq()}catch(e){}const b=$('#eqCmp');if(b){b.textContent='⚖ مقایسه';b.style.background='var(--card)'}}}
+function closeEq(){$('#eqPage').classList.remove('open');cmpEnd()}
+$('#eqCmp').onclick=()=>{cmp=cmp===1?2:1;applyEq();const b=$('#eqCmp');b.textContent=cmp===1?'بدون اکولایزر':'با اکولایزر';b.style.background=cmp===1?'#6b3a1f':'var(--acc,#ff8a00)';if(cmp===1)toast('مقایسه با بلندی یکسان فعاله؛ دوباره بزن تا عوض بشه')};
 $('#eqBack').onclick=closeEq;
 $('#presBtn').onclick=()=>{$('#preQ').value='';buildPresets();openSheet('#shPre')};
 $('#eqSave').onclick=()=>{buildPresets();openSheet('#shPre');setTimeout(()=>$('#cpName').focus(),320)};
@@ -2047,7 +2052,7 @@ const PAGES={
    <button class="btn" id="bkPick" style="display:block;width:100%;margin:6px 0;text-align:center;background:var(--card)!important;color:var(--tx)!important">انتخاب فایل پشتیبان و بازیابی</button>
    <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
    <div class="lbl" style="margin-top:18px">بازیابی از متن (پشتیبان‌های قدیمی)</div><textarea class="search" id="bkIn" placeholder="متن پشتیبان قدیمی رو اینجا بچسبون"></textarea><div class="chips"><button id="bkApply">اعمال</button></div>`,
- adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۷.۹</div>`
+ adv:()=>(NATIVE?`<button class="srow" id="advBat"><span class="ic">🔋</span>اجازه‌ی پخش در پس‌زمینه<span class="hint" id="advBatSt" style="margin:0 auto 0 0"></span></button><div class="hint">بعضی گوشی‌ها (مثل سامسونگ) پخش رو بعد از مدتی قطع می‌کنن. تو لیستی که باز می‌شه، روناک رو پیدا کن و روی «بدون محدودیت» یا «بهینه‌سازی نشود» بذار.</div><button class="srow" id="advApp"><span class="ic">🔐</span>مجوزهای برنامه</button><button class="srow" id="advArt"><span class="ic">🖼</span>پاک کردن حافظه‌ی کاورها</button><button class="srow" id="advScan"><span class="ic">🔍</span>اسکن مجدد حافظه</button>`:'')+tgH('tgAutoRes','ادامه‌ی خودکار پخش بعد از توقف ناگهانی',settings.autoResume===true)+`<div class="lbl">گزارش آخرین توقف‌ها</div><div id="stopRep" class="hint" style="line-height:1.9"></div><button class="srow" id="advReset"><span class="ic">↺</span>بازنشانی تنظیمات و اکولایزر</button><div class="hint">روناک • نسخه‌ی ۷.۹.۱</div>`
 };
 const TITLES=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
 function openCat(k){
@@ -2534,7 +2539,7 @@ tip('lib',['lib','nav'],1000);
 })();
 
 /* v7.9: menu, recent settings shortcuts, changelog */
-const APP_VER='۷.۹';
+const APP_VER='۷.۹.۱';
 try{$('#mVer').textContent='نسخه‌ی '+APP_VER}catch(e){}
 const RC_NAMES={lang:'زبان',look:'ظاهر',sound:'صدا',lib:'کتابخانه',out:'هدست و بلوتوث',notif:'اعلان‌ها',widget:'ویجت',lock:'قفل صفحه',adv:'پیشرفته',bk:'پشتیبان‌گیری'};
 function noteRecent(id){
@@ -2564,6 +2569,11 @@ function drawRecent(){
 })();
 
 const CHANGELOG=[
+ ['۷.۹.۱',[
+  'اکولایزر: کم شدن خودکار بلندی نصف شد، پس تفاوت اکولایزر واضح‌تر شنیده می‌شه',
+  'دکمه‌ی «مقایسه» توی صفحه‌ی اکولایزر: بین «با اکولایزر» و «بدون اکولایزر» با بلندی یکسان عوض می‌کنه',
+  'سقف باندها و باس و تربل از ۱۲ به ۱۵ دسی‌بل رسید'
+ ]],
  ['۷.۹',[
   'منوی جدید: فقط سه ردیف (تنظیمات، گزارش تغییرات، راهنما)؛ زیر «تنظیمات» میانبر بخش‌هایی که تازه استفاده کردی می‌آد',
   'صرفه‌جویی باتری: ویژوالایزر بعد از یک دقیقه بدون لمس آروم‌تر می‌شه و وقتی باتری زیر ۲۰٪ بره [[حالت سبک|look]] خودکار روشن می‌شه',
