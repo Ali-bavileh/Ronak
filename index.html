@@ -605,9 +605,9 @@ body[data-theme=light] #bgPage{background:#fff;color:var(--tx)}
 :root{--popbg:#26262b;--popw:min(68vw,272px)}
 body{--popsel:color-mix(in srgb,var(--accent) 12%,transparent)}
 body[data-theme=light]{--popbg:#ffffff}
-#vzPop.nm,#vzPop,.sheet.pop{background:var(--popbg)!important;border:1px solid #ffffff14;border-radius:24px;box-shadow:0 18px 50px #000b;padding:8px}
-body[data-theme=light] #vzPop,body[data-theme=light] .sheet.pop{border-color:#0000001a;box-shadow:0 14px 40px #0003}
-#vzPop,#vzPop.nm{width:var(--popw)}
+/* vzPop keeps its own translucent look */
+.sheet.pop{background:var(--popbg)!important;border:1px solid #ffffff14;border-radius:24px;box-shadow:0 18px 50px #000b;padding:8px}
+body[data-theme=light] .sheet.pop{border-color:#0000001a;box-shadow:0 14px 40px #0003}
 .sheet.pop{left:auto;right:auto;bottom:auto;top:0;width:var(--popw);max-height:min(64vh,460px);overflow-y:auto;transform:scale(.96);transform-origin:top center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,transform .14s,visibility 0s .14s}
 .sheet.pop.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .14s,transform .14s}
 .sheet.pop h3{position:static;margin:0;padding:8px 12px 6px;background:transparent;font-size:13px;font-weight:600;opacity:.6}
@@ -786,7 +786,7 @@ body[data-theme=light] .psep{background:#0000001a}
   <div class="sheet" id="shInfo"><h3>ⓘ اطلاعات آهنگ <button class="ib" data-close>✕</button></h3><div id="infoBody"></div></div>
 
   <div class="sheet pop" id="shSort"><h3>مرتب‌سازی <button class="ib" data-close>✕</button></h3><div class="mlist" id="sortList"></div></div>
-  <div class="sheet pop" id="shPl"><h3><span id="plHead">لیست پخش</span> <button class="ib" data-close>✕</button></h3>
+  <div class="sheet" id="shPl"><h3><span id="plHead">لیست پخش</span> <button class="ib" data-close>✕</button></h3>
     <div class="mlist" id="plPick"></div>
     <div class="plnew"><input class="search" id="plName" placeholder="اسم لیست جدید…" style="display:block"><button id="plMk" class="btn">ساخت</button></div></div>
   <div class="sheet" id="shSpd"><h3>سرعت پخش و گام صدا <button class="ib" data-close>✕</button></h3><div class="chips" id="spdChips"></div>
@@ -868,7 +868,7 @@ const store={get(k,d){try{const v=localStorage.getItem('rp_'+k);return v?JSON.pa
 const T=[]; let queue=[],qi=-1,shuffle=false,repeat=0;
 let tab='songs',filter=null,favs=new Set(store.get('favs',[]));
 hist=store.get('hist',[]);cnt=store.get('cnt',{});
-const APP_VER='۷.۹.۲';
+const APP_VER='۷.۹.۳';
 const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:false};
 let settings=Object.assign({},DEFAULTS,store.get('set',{}));if(settings.theme==='light')settings.theme='graphite';
 let myBg=store.get('mybg',null);
@@ -1468,7 +1468,7 @@ $('#bRep').onclick=()=>{if(longed())return;repeat=(repeat+1)%3;$('#bRep').innerH
 $('#aFav').onclick=()=>{if(qi>=0)toggleFav(T[queue[qi]])};
 
 $('#bEq').onclick=()=>{if(longed())return;openEq()};
-$('#bVol').onclick=()=>openSheet('#shSleep');
+$('#bVol').onclick=()=>{try{markSleep()}catch(e){}openSheet('#shSleep')};
 applyVol();
 
 $('#aMore').onclick=()=>{const t=qi>=0?T[queue[qi]]:null;if(t)trkMenu(t,true)};
@@ -1943,7 +1943,7 @@ function placePop(el){
   el.style.left=x+'px';el.style.top=y+'px';
 }
 function openSheet(id){if(id==='#shMenu'){try{drawRecent()}catch(e){}}const el=$(id);if(el.classList.contains('pop')){$('#scrim').classList.add('on','lite');el.classList.add('open');try{placePop(el)}catch(e){}return}$('#scrim').classList.add('on');el.classList.add('open')}
-function closeSheets(){$('#scrim').classList.remove('on','lite');$$('.sheet').forEach(s=>s.classList.remove('open'));document.body.classList.remove('menuopen');try{markNav()}catch(e){}}
+function closeSheets(){try{const a=document.activeElement;if(a&&a.blur&&/INPUT|TEXTAREA/.test(a.tagName))a.blur()}catch(e){}$('#scrim').classList.remove('on','lite');$$('.sheet').forEach(s=>s.classList.remove('open'));document.body.classList.remove('menuopen');try{markNav()}catch(e){}}
 $('#scrim').onclick=closeSheets;$$('[data-close]').forEach(b=>b.onclick=closeSheets);
 const THEMES=[['neon','linear-gradient(135deg,#00e5ff,#b14dff)'],['amoled','linear-gradient(135deg,#fff,#444)'],['forest','linear-gradient(135deg,#3dff9a,#00b86b)'],['violet','linear-gradient(135deg,#c084fc,#6366f1)'],['sunset','linear-gradient(135deg,#ff6b6b,#ffd166)'],['amber','linear-gradient(135deg,#ffb300,#ff5e1a)'],['ice','linear-gradient(135deg,#6ee7ff,#3b82f6)'],['rose','linear-gradient(135deg,#ff4d8d,#ff9a5a)'],['light','linear-gradient(135deg,#f4f4fa,#6c2bd9)']];
 const VIEWS=[['cover','بدون ویژوالایزر'],['both','کنار کاور'],['ghost','پس‌زمینه‌ی محو'],['bgviz','تمام‌صفحه']],BGS=[['plain','ساده'],['gradient','گرادیان رنگی'],['cover','کاور محو'],['mine','عکس من']];
@@ -2167,8 +2167,9 @@ function runSleepTimer(deadline,notify=false){
   };
   tick();if(sleepT>Date.now())sleepI=setInterval(tick,500);
 }
+function markSleep(){const act=sleepT>Date.now()?Number(store.get('sleepM',0)):0;$$('#sleepOpts button').forEach(b=>b.classList.toggle('on',+b.dataset.m===act))}
 $$('#sleepOpts button').forEach(b=>b.onclick=()=>{
-  const m=+b.dataset.m;closeSheets();
+  const m=+b.dataset.m;store.set('sleepM',m);closeSheets();
   if(!m){stopSleepTimer();toast('تایمر خواب خاموش شد');return}
   runSleepTimer(Date.now()+m*60000,true);
 });
@@ -2616,6 +2617,11 @@ function drawRecent(){
 })();
 
 const CHANGELOG=[
+ ['۷.۹.۳',[
+  'رفع گیر کردن صفحه هنگام ساخت لیست پخش با کیبورد: این منو دوباره پنجره‌ی پایین‌اومدنی شد و کیبورد بعد از ساخت درست بسته می‌شه',
+  'تایمر خواب حالا گزینه‌ی انتخاب‌شده رو با قرص کم‌رنگ نشون می‌ده',
+  'ظاهر کادر منوهای ویژوالایزر روی صفحه‌ی پخش به حالت کم‌رنگ و نیمه‌شفاف قبلی برگشت'
+ ]],
  ['۷.۹.۲',[
   'منوهای کوچیک (⋯ آهنگ، مرتب‌سازی، لیست پخش، تایمر خواب، ویژوالایزر) به‌شکل کارت باریک و یک‌دست کنار دکمه باز می‌شن، با قرص انتخاب کم‌رنگ',
   'تنظیمات «ظاهر» به سه بخش تقسیم شد: [[ظاهر|look]]، [[صفحه‌ی پخش|play]] و [[ویژوالایزر|vizs]]',
