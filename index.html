@@ -868,7 +868,7 @@ const store={get(k,d){try{const v=localStorage.getItem('rp_'+k);return v?JSON.pa
 const T=[]; let queue=[],qi=-1,shuffle=false,repeat=0;
 let tab='songs',filter=null,favs=new Set(store.get('favs',[]));
 hist=store.get('hist',[]);cnt=store.get('cnt',{});
-const APP_VER='۷.۹.۳';
+const APP_VER='۷.۹.۴';
 const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:false};
 let settings=Object.assign({},DEFAULTS,store.get('set',{}));if(settings.theme==='light')settings.theme='graphite';
 let myBg=store.get('mybg',null);
@@ -1641,7 +1641,7 @@ if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prot
 }
 function drawViz(){
   if(settings.view==='cover'&&!imm)return;
-  const nowV=performance.now();const idleV=settings.vzIdle!==false&&Date.now()-(window._idleT||0)>60000;if(nowV-(window._lastV||0)<(idleV?50:LT()?32:15))return;window._lastV=nowV;
+  const nowV=performance.now();const idleV=settings.vzIdle===true&&Date.now()-(window._idleT||0)>60000;if(nowV-(window._lastV||0)<(idleV?50:LT()?32:15))return;window._lastV=nowV;
   const dpr=Math.min(LT()?1.25:2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;
   if(!w||!h)return;
   const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
@@ -1662,6 +1662,7 @@ function drawViz(){
   const PKb=window._pkb=Math.max((window._pkb||.2)*.996,bass,.1),nb=Math.min(1,bass/PKb);
   const BD=[[0,2],[2,4],[4,9],[9,18],[18,32],[32,48]].map(([a,b])=>{let x=0;for(let q=a;q<b;q++)x+=bins[q];return Math.min(1,x/(b-a)*1.15)});
   const PKh=window._pkh=Math.max((window._pkh||.2)*.996,BD[4],.1),nh=Math.min(1,BD[4]/PKh),abeat=!audio.paused&&nb>.55&&bass>bassAvg*1.08&&bass>.05;
+  const PU=window._pun=Math.max((window._pun||0)*.82,Math.min(1,Math.max(0,bass-(window._pb||0))*5.5));window._pb=bass;const PH=window._pnh=Math.max((window._pnh||0)*.8,Math.min(1,Math.max(0,BD[4]-(window._pbh||0))*6));window._pbh=BD[4];
   const m=VMAP[settings.viz]??0,mn=Math.min(w,h),mx=w/2,my=h/2;
   const at=x=>{const p=Math.max(0,Math.min(N-1,x/w*(N-1))),i=Math.floor(p);return bins[i]+(bins[Math.min(N-1,i+1)]-bins[i])*(p-i)};
   if(m===0){const bw=w/N;bins.forEach((v,i)=>{const bh=Math.max(3,v*h);cx.beginPath();cx.roundRect(i*bw+1.5,h-bh,bw-3,bh,3);cx.fill()})}
@@ -1673,10 +1674,12 @@ function drawViz(){
     for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy*=.985;p.l-=.011;if(p.l<=0){parts.splice(i,1);continue}cx.globalAlpha=p.l;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}
     cx.globalAlpha=1;if(parts.length>450)parts.splice(0,parts.length-450);
   }
-  else if(m===5){ // ocean
+  else if(m===5){ // ocean: waves rise with notes, kicks heave the whole sea, treble adds foam ripples
+    const heave=PU*h*.06;
     for(let k=0;k<3;k++){cx.globalAlpha=.4;cx.beginPath();cx.moveTo(0,h);
-      for(let x=0;x<=w;x+=5){const y=h*(.62-k*.1)-at(x)*h*(.38-k*.06)+Math.sin(tick*.03*(k+1)+x*.02*(k+1))*h*.025;cx.lineTo(x,y)}
+      for(let x=0;x<=w;x+=5){const y=h*(.66-k*.1)-heave*(1-k*.25)-at(x)*h*(.42-k*.06)+Math.sin(tick*.03*(k+1)+x*.02*(k+1))*h*(.02+PH*.03);cx.lineTo(x,y)}
       cx.lineTo(w,h);cx.closePath();cx.fill()}
+    cx.globalAlpha=.5+PH*.4;cx.lineWidth=2;cx.beginPath();for(let x=0;x<=w;x+=5){const y=h*.66-heave-at(x)*h*.42+Math.sin(tick*.03+x*.02)*h*(.02+PH*.03);x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
     cx.globalAlpha=1;
   }
   else if(m===6){ // fire
@@ -1704,9 +1707,11 @@ function drawViz(){
       cx.globalAlpha=Math.min(1,1.2-s0.z);cx.lineWidth=(1-s0.z)*3+.5;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke()}
     cx.globalAlpha=1;
   }
-  else if(m===10){ // pulse
-    for(let k=0;k<5;k++){const v=bins[k*3+1],r=(k+1)*mn*.085*(1+v*.8);cx.globalAlpha=.9-k*.13;cx.lineWidth=2+v*6;cx.beginPath();cx.arc(mx,my,r,0,6.283);cx.stroke()}
-    cx.globalAlpha=.35;cx.beginPath();cx.arc(mx,my,mn*.06*(1+bass*2.2),0,6.283);cx.fill();cx.globalAlpha=1;
+  else if(m===10){ // pulse: rings follow bands, every kick sends out a shock ring
+    const SH=window._sh||(window._sh=[]);if(PU>.55&&(!SH.length||SH[SH.length-1].r>.12))SH.push({r:0,l:1});
+    for(let k=0;k<5;k++){const v=Math.min(1,BD[k]*1.25),r=(k+1)*mn*.085*(1+v*.55+PU*.18);cx.globalAlpha=.9-k*.13;cx.lineWidth=2+v*7;cx.beginPath();cx.arc(mx,my,r,0,6.283);cx.stroke()}
+    for(let i=SH.length-1;i>=0;i--){const q=SH[i];q.r+=.035;q.l-=.03;if(q.l<=0){SH.splice(i,1);continue}cx.globalAlpha=q.l*.8;cx.lineWidth=2+q.l*7;cx.beginPath();cx.arc(mx,my,mn*(.1+q.r*.9),0,6.283);cx.stroke()}
+    cx.globalAlpha=.4+PU*.5;cx.beginPath();cx.arc(mx,my,mn*.06*(1+bass*1.6+PU*1.8),0,6.283);cx.fill();cx.globalAlpha=1;
   }
   else if(m===11){ // LED matrix
     const cols=32,rows=Math.max(6,Math.round(h/16)),cw=w/cols,rh=h/rows,r=Math.min(cw,rh)*.36;
@@ -1752,9 +1757,9 @@ function drawViz(){
     cx.globalAlpha=1;
   }
   else if(m===17){ // scope lissajous
-    cx.globalAlpha=.9;cx.lineWidth=2;cx.beginPath();const n=td.length,off=Math.floor(n*.1),R=mn*.42;
+    cx.globalAlpha=.9;cx.lineWidth=2;cx.beginPath();const n=td.length,off=Math.floor(n*.1),R=mn*(.36+PU*.1)*(1+Math.min(.6,lvl*.9));
     for(let i=0;i<n-off;i+=3){const x=(td[i]-128)/128,y=(td[i+off]-128)/128;const px=mx+x*R*1.2,py=my+y*R;i?cx.lineTo(px,py):cx.moveTo(px,py)}
-    cx.stroke();cx.globalAlpha=.15;cx.beginPath();cx.arc(mx,my,R*(1+lvl*.2),0,6.283);cx.stroke();cx.globalAlpha=1;
+    cx.stroke();cx.globalAlpha=.15+PU*.5;cx.lineWidth=2+PU*5;cx.beginPath();cx.arc(mx,my,R*(1.05+lvl*.2+PU*.15),0,6.283);cx.stroke();cx.globalAlpha=1;
   }
   else if(m===18){ // hex pulse grid
     const sz=Math.max(18,mn/9),hh=sz*Math.sqrt(3)/2;
@@ -2078,7 +2083,7 @@ const PAGES={
    +tgH('tgAuto','ویژوالایزر تمام‌صفحه‌ی خودکار',settings.auto)
    +`<div class="lbl">زمان ورود به تمام‌صفحه</div><div class="chips" id="autoTimeChips">${[[5,'۵ ثانیه'],[10,'۱۰ ثانیه'],[15,'۱۵ ثانیه'],[30,'۳۰ ثانیه']].map(([v,n])=>`<button data-at="${v}" class="${(settings.autoTime||10)===v?'on':''}">${n}</button>`).join('')}</div>
    <div class="lbl">سبک‌سازی و صرفه‌جویی باتری</div>`
-   +tgH('tgLite','حالت سبک ویژوالایزر (برای گوشی‌های ضعیف)',settings.vzLite)+tgH('tgBat','حالت سبک خودکار وقتی باتری زیر ۲۰٪ شد',settings.batSave!==false)+tgH('tgIdle','آروم‌تر شدن ویژوالایزر بعد از ۱ دقیقه بدون لمس',settings.vzIdle!==false),
+   +tgH('tgLite','حالت سبک ویژوالایزر (برای گوشی‌های ضعیف)',settings.vzLite)+tgH('tgBat','حالت سبک خودکار وقتی باتری زیر ۲۰٪ شد',settings.batSave!==false)+tgH('tgIdle','آروم‌تر شدن ویژوالایزر بعد از ۱ دقیقه بدون لمس',settings.vzIdle===true),
  sound:()=>`<button class="srow" id="goEq"><span class="ic">🎚</span>اکولایزر ۱۰ باندی و پریست‌ها</button>`+tgH('tgFade','محو نرم صدا بین آهنگ‌ها',settings.fade),
  lib:()=>`<button class="srow" id="lScan"><span class="ic">🔍</span>اسکن و آمار کتابخانه</button><button class="srow" id="lAdd"><span class="ic">🎵</span>افزودن آهنگ</button><button class="srow" id="lDir"><span class="ic">📁</span>افزودن پوشه</button><button class="srow" id="lClr"><span class="ic">🗑</span>پاک کردن لیست آهنگ‌ها (فایل‌ها پاک نمی‌شن)</button><div class="hint">${T.length} آهنگ در لیست. اسکن خودکار حافظه فقط توی اپ اندروید هست.</div>`,
  out:()=>NATIVE?tgH('tgResume','شروع خودکار پخش بعد از وصل شدن خروجی',settings.outResume)+tgH('tgPause','توقف پخش بعد از قطع شدن اتصال',settings.outPause)+`<div class="lbl">خروجی‌های صدای این گوشی</div><div id="outList"></div><button class="srow" id="outPick"><span class="ic">🔀</span>تغییر خروجی صدا</button><div class="hint">با این دکمه پنجره‌ی خود اندروید برای انتخاب بین اسپیکر، هدفون و بلوتوث باز می‌شه. اگه چیزی باز نشد، تنظیمات بلوتوث گوشی باز می‌شه.</div>`:tgH('tgResume','شروع خودکار پخش بعد از وصل شدن خروجی',settings.outResume)+tgH('tgPause','توقف پخش بعد از قطع شدن اتصال',settings.outPause)
@@ -2110,7 +2115,7 @@ function openCat(k){
     $$('[data-nv]').forEach(b=>b.onclick=()=>{settings.nav=b.dataset.nv;saveSet();applyNav();rr()});
     on('#bgDel',()=>{myBg=null;store.set('mybg',null);if(settings.bg==='mine')settings.bg='gradient';saveSet();applyView();rr()});
     on('#tgAuto',()=>{settings.auto=!settings.auto;saveSet();rr()});
-    on('#tgLite',()=>{settings.vzLite=!settings.vzLite;saveSet();rr()});on('#tgBat',()=>{settings.batSave=settings.batSave===false;saveSet();try{window._bsUp()}catch(e){}rr()});on('#tgIdle',()=>{settings.vzIdle=settings.vzIdle===false;saveSet();rr()});
+    on('#tgLite',()=>{settings.vzLite=!settings.vzLite;saveSet();rr()});on('#tgBat',()=>{settings.batSave=settings.batSave===false;saveSet();try{window._bsUp()}catch(e){}rr()});on('#tgIdle',()=>{settings.vzIdle=!settings.vzIdle;saveSet();rr()});
     $$('[data-at]').forEach(b=>b.onclick=()=>{settings.autoTime=+b.dataset.at;saveSet();rr()});
   }
   if(k==='sound'){on('#goEq',openEq);on('#tgFade',()=>{settings.fade=!settings.fade;saveSet();if(fadeN)fadeN.gain.setTargetAtTime(1,ac.currentTime,.05);rr()})}
@@ -2617,6 +2622,10 @@ function drawRecent(){
 })();
 
 const CHANGELOG=[
+ ['۷.۹.۴',[
+  'ویژوال‌های «ضربان»، «اقیانوس» و «اسکوپ» ارتقا پیدا کردن: با هر ضرب و نت واکنش واضح‌تری نشون می‌دن (حلقه‌ی ضربه، موج‌دار شدن دریا، بزرگ‌شدن شکل اسکوپ)',
+  'آروم‌تر شدن ویژوالایزر بعد از ۱ دقیقه حالا به‌صورت پیش‌فرض خاموشه (از تنظیمات ویژوالایزر قابل روشن‌کردنه)',
+ ]],
  ['۷.۹.۳',[
   'رفع گیر کردن صفحه هنگام ساخت لیست پخش با کیبورد: این منو دوباره پنجره‌ی پایین‌اومدنی شد و کیبورد بعد از ساخت درست بسته می‌شه',
   'تایمر خواب حالا گزینه‌ی انتخاب‌شده رو با قرص کم‌رنگ نشون می‌ده',
