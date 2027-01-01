@@ -874,7 +874,7 @@ const store={get(k,d){try{const v=localStorage.getItem('rp_'+k);return v?JSON.pa
 const T=[]; let queue=[],qi=-1,shuffle=false,repeat=0;
 let tab='songs',filter=null,favs=new Set(store.get('favs',[]));
 hist=store.get('hist',[]);cnt=store.get('cnt',{});
-const APP_VER='۷.۹.۹';
+const APP_VER='۷.۹.۱۰';
 const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:false};
 let settings=Object.assign({},DEFAULTS,store.get('set',{}));if(settings.theme==='light'&&settings.pal!=='ivory')settings.theme='graphite';
 let myBg=store.get('mybg',null);
@@ -1974,27 +1974,17 @@ function saveSet(){store.set('set',settings)}
 const MODES=[['graphite','تیره'],['amoled','سیاه کامل'],['light','روشن']];
 const PALS=[
 ['gold','نیمه‌شب طلایی','graphite',['#0c0c10','#15151b','#1b1b22','#efe9da','#8f8a7e','#d4aa60','#a98cf0']],
-['violet','شب بنفش','graphite',['#120a1f','#19102a','#221536','#ece3ff','#8b7aa8','#b08cff','#e6c26e']],
-['rose','گل‌سرخ','graphite',['#1a0f16','#231620','#2c1a27','#ffe6ef','#9a7a89','#f0a0be','#e6c26e']],
 ['sapphire','یاقوت آبی','graphite',['#061321','#0a1b2e','#0f2540','#e0eeff','#6c88a6','#5aa8ff','#d4aa60']],
-['emerald','زمرد','graphite',['#0d120c','#131a12','#1a2319','#e8f7d8','#7c8c74','#a6e04a','#b9c5a8']],
 ['amber','کهربا','graphite',['#130d08','#1b130c','#221810','#fff1e0','#8f7a66','#ff9500','#ffd166']],
-['ruby','یاقوت سرخ','graphite',['#160b0c','#1f1112','#2a1718','#ffe6e3','#9a7876','#ff453a','#ffb199']],
-['ocean','اقیانوس','graphite',['#061819','#0a2123','#0f2d30','#dff8fa','#6f9498','#2fd9e6','#ffd166']],
 ['sand','ماسه','graphite',['#14110d','#1d1914','#27221b','#f2e8dc','#9b8f80','#c1a094','#a6a078']],
 ['inkamber','سیاه نارنجی','graphite',['#000000','#0b0b0b','#161616','#f2f2f2','#8a8a8a','#ff9500','#ffd166']],
-['inkgold','سیاه طلایی','graphite',['#000000','#0b0b0b','#161616','#f2efe8','#8a8780','#d4aa60','#a98cf0']],
 ['inkviolet','سیاه بنفش','graphite',['#000000','#0b0b0b','#161616','#f2eefc','#8a85a0','#b08cff','#e6c26e']],
-['inkcyan','سیاه فیروزه‌ای','graphite',['#000000','#0b0b0b','#161616','#eefbfc','#809a9d','#2fd9e6','#ffd166']],
 ['ivory','عاجی روشن','light',['#faf6ee','#fffdf8','#f3ecdc','#3a2f1c','#8c7d5e','#9a7a2a','#6a4fc8']],
-['amberlight','کهربایی روشن','light',['#fbf5ee','#fffdf9','#f5e8d8','#2b1d10','#8a7560','#e07b00','#9a5a00']],
-['frost','یخی','light',['#f2f6fb','#ffffff','#e4ecf7','#17233a','#6b7a92','#2563c9','#0e8fa0']],
-['mint','نعنایی','light',['#f1f7f3','#fbfefc','#e1eee6','#16301f','#6a8576','#2b8a57','#b07b00']],
-['blush','شکوفه','light',['#fbf2f5','#fffafb','#f6e3e9','#3a1a25','#99707f','#c2456b','#8a5cc9']],
-['lavender','اطلسی','light',['#f5f2fb','#fdfcff','#e9e2f6','#261a40','#7b6fa0','#6b45c9','#c2456b']]
+['amberlight','کهربایی روشن','light',['#fbf5ee','#fffdf9','#f5e8d8','#2b1d10','#8a7560','#e07b00','#9a5a00']]
 ].map(([k,n,th,v])=>[k,n,th,[v[0],v[2],v[5],v[6]],v,th==='light'?'l':(v[0]==='#000000'?'k':'d')]);
 const PALG={d:'تیره',k:'سیاه کامل (مناسب OLED)',l:'روشن'};
-(function(){const css=PALS.map(([k,n,th,c,v])=>{const L=th==='light',P='body[data-pal='+k+']'+(L?'[data-theme=light]':'');return P+'{--bg:'+v[0]+';--bg2:'+v[1]+';--card:color-mix(in srgb,'+v[1]+','+v[3]+' '+(L?6:9)+'%);--tx:'+v[3]+';--mut:'+v[4]+';--accent:'+v[5]+';--accent2:'+v[6]+(L?';--accP:'+v[5]+';--onaccP:#ffffff':'')+'}'+(L?'\n'+P+' .sheet,'+P+' #setPage,'+P+' #eqPage{background:'+v[1]+'}\n'+P+' #nav,'+P+' #mini{background:'+v[1]+'ee}':'')}).join('\n')+'\nbody[data-pal] .mchips button{background:color-mix(in srgb,var(--tx) 11%,var(--bg2));border:1px solid color-mix(in srgb,var(--tx) 16%,transparent)}';const st=document.createElement('style');st.id='palCss';st.textContent=css;document.head.appendChild(st)})();
+(function(){const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const A=hx(a),B=hx(b);return '#'+A.map((c,i)=>Math.round(c*(1-p)+B[i]*p).toString(16).padStart(2,'0')).join('')};
+const css=PALS.map(([k,n,th,c,v])=>{const L=th==='light',P='body[data-pal='+k+']'+(L?'[data-theme=light]':''),t=hx(v[3]);return P+'{--bg:'+v[0]+';--bg2:'+v[1]+';--card:'+mix(v[1],v[3],L?.06:.09)+';--tx:'+v[3]+';--mut:'+v[4]+';--accent:'+v[5]+';--accent2:'+v[6]+(L?';--accP:'+v[5]+';--onaccP:#ffffff':'')+'}\n'+'body[data-pal='+k+'] .mchips button{background:'+mix(v[1],v[3],.11)+';border:1px solid rgba('+t.join(',')+',.16)}'+(L?'\n'+P+' .sheet,'+P+' #setPage,'+P+' #eqPage{background:'+v[1]+'}\n'+P+' #nav,'+P+' #mini{background:'+v[1]+'ee}':'')}).join('\n')+'\n@supports not (color:color-mix(in srgb,red,blue)){body{--popsel:rgba(255,149,0,.14)}}';const st=document.createElement('style');st.id='palCss';st.textContent=css;document.head.appendChild(st)})();
 const ACCENTS=['#ff9500','#ff453a','#ff4d8d','#b583ff','#4da3ff','#2fd9e6','#34d17a','#f2f2f5','#D28B96','#C1A094','#A6A078','#98A9C4','#AAA2B3'];
 function fixOn(){const v=getComputedStyle(document.body).getPropertyValue('--accent').trim();let r=255,g=255,b=255;
   if(v[0]==='#'){const h=v.length===4?v.replace(/./g,(c,i)=>i?c+c:c):v;r=parseInt(h.slice(1,3),16);g=parseInt(h.slice(3,5),16);b=parseInt(h.slice(5,7),16)}
@@ -2689,6 +2679,10 @@ function drawRecent(){
   }catch(e){}},250);
 })();
 const CHANGELOG=[
+ ['۷.۹.۱۰',[
+  'پالت‌ها به ۸ تا محدود شدن: چهار تیره (کهربا، ماسه، نیمه‌شب طلایی، یاقوت آبی)، دو سیاه کامل (نارنجی، بنفش) و دو روشن (عاجی، کهربایی)',
+  'سازگاری با اندرویدهای قدیمی‌تر بهتر شد: رنگ کارت‌ها و دکمه‌های پالت دیگه به قابلیت جدید وب‌ویو وابسته نیست'
+ ]],
  ['۷.۹.۹',[
   'پالت‌ها بازچینی شدن (۱۹ پالت در سه گروه تیره، سیاه کامل و روشن): چهار پالت سیاه کامل و پنج پالت روشن جدید اضافه شد، «مه»، «غروب» و «ارغوانی» حذف شدن',
   'دکمه‌های میانبر منو توی پالت‌های تیره حالا پس‌زمینه و کادر دارن و دیده می‌شن؛ کارت‌ها هم کمی روشن‌تر از زمینه‌ان',
