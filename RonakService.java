@@ -217,10 +217,27 @@ public class RonakService extends Service {
                 ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, n);
             }
         }
-        return START_NOT_STICKY;
+        return playing ? START_STICKY : START_NOT_STICKY;
     }
 
     @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Keep service alive if music is playing so background playback continues
+        if (playing) {
+            try {
+                Notification n = build();
+                if (Build.VERSION.SDK_INT >= 29)
+                    startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                else
+                    startForeground(ID, n);
+            } catch (Exception e) {}
+            return;
+        }
+        try { stopForeground(true); } catch (Exception e) {}
+        stopSelf();
+    }
 
     @Override
     public void onDestroy() {

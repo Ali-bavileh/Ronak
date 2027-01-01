@@ -27,6 +27,30 @@ header h1{font-size:20px;margin:0;flex:1;background:linear-gradient(90deg,var(--
 .row:active{background:var(--card)}
 .row.cur{background:var(--card);outline:1px solid var(--accent)}
 .th{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));flex:none;background-size:cover;background-position:center;display:grid;place-items:center;color:#000;font-size:20px}
+/* lib view modes */
+#list[data-lv=grid],#list[data-lv=gridlg]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:6px 12px 150px;align-content:start}
+#list[data-lv=gridlg]{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#list[data-lv=grid] .back-row,#list[data-lv=gridlg] .back-row,
+#list[data-lv=grid] .hint,#list[data-lv=gridlg] .hint,
+#list[data-lv=grid] .lvbar,#list[data-lv=gridlg] .lvbar,
+#list[data-lv=grid] .empty,#list[data-lv=gridlg] .empty,
+#list[data-lv=grid] .sortbar,#list[data-lv=gridlg] .sortbar{grid-column:1/-1}
+#list[data-lv=grid] .row,#list[data-lv=gridlg] .row{flex-direction:column;align-items:stretch;padding:0;gap:0;border-radius:16px;background:var(--card);overflow:hidden;position:relative}
+#list[data-lv=grid] .row:active,#list[data-lv=gridlg] .row:active{opacity:.88}
+#list[data-lv=grid] .row.cur,#list[data-lv=gridlg] .row.cur{outline:2px solid var(--accent)}
+#list[data-lv=grid] .th{width:100%!important;height:auto!important;aspect-ratio:1;border-radius:0;font-size:28px;flex:none}
+#list[data-lv=gridlg] .th{width:100%!important;height:auto!important;aspect-ratio:1;border-radius:0;font-size:42px;flex:none}
+#list[data-lv=grid] .mt,#list[data-lv=gridlg] .mt{padding:8px 10px 10px}
+#list[data-lv=grid] .mt b,#list[data-lv=gridlg] .mt b{font-size:12.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+#list[data-lv=gridlg] .mt b{font-size:14px}
+#list[data-lv=grid] .mt small,#list[data-lv=gridlg] .mt small{font-size:11px;margin-top:3px}
+#list[data-lv=grid] .mre,#list[data-lv=gridlg] .mre,
+#list[data-lv=grid] .dh,#list[data-lv=gridlg] .dh{display:none!important}
+.lvbar{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:2px 2px 10px}
+.lvbar button{width:38px;height:38px;border-radius:12px;background:var(--card);display:grid;place-items:center;color:var(--mut);border:1px solid transparent}
+.lvbar button.on{background:var(--accent);color:#000}
+.lvbar button:active{opacity:.8}
+
 .mt{flex:1;min-width:0}
 .mt b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mt small{display:block;color:var(--mut);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -874,8 +898,8 @@ const store={get(k,d){try{const v=localStorage.getItem('rp_'+k);return v?JSON.pa
 const T=[]; let queue=[],qi=-1,shuffle=false,repeat=0;
 let tab='songs',filter=null,favs=new Set(store.get('favs',[]));
 hist=store.get('hist',[]);cnt=store.get('cnt',{});
-const APP_VER='۷.۹.۱۰';
-const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:false};
+const APP_VER='۷.۹.۱۱';
+const DEFAULTS={theme:'graphite',cover:true,fade:true,viz:0,view:'both',bg:'cover',auto:true,autoTime:10,outResume:false,outPause:true,nCover:true,nBtns:true,nStop:false,lkMode:'full',minDur:30,clean:true,nav:'flat',seekStyle:'wave',autoResume:false,libView:'list'};
 let settings=Object.assign({},DEFAULTS,store.get('set',{}));if(settings.theme==='light'&&settings.pal!=='ivory')settings.theme='graphite';
 let myBg=store.get('mybg',null);
 const audio=new Audio(); audio.preload='auto';
@@ -1136,6 +1160,19 @@ function drawTabs(){
 function cssUrl(u){return 'url("'+String(u).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/[\r\n]/g,'')+'")'}
 function thumb(t){return t&&t.cover?`style="background-image:${esc(cssUrl(t.cover))};color:transparent"`:''}
 const DHI='<svg width="18" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l5 6H7l5-6zm0 18l-5-6h10l-5 6z"/></svg>';
+
+function libView(){return settings.libView||'list'}
+function setLibView(v){if(settings.libView===v)return;settings.libView=v;saveSet();render()}
+function viewBar(){
+  const cur=libView();
+  return `<div class="lvbar"><button type="button" data-lv="list" class="${cur==='list'?'on':''}" title="لیست">☰</button><button type="button" data-lv="grid" class="${cur==='grid'?'on':''}" title="شبکه کوچک">▦</button><button type="button" data-lv="gridlg" class="${cur==='gridlg'?'on':''}" title="شبکه بزرگ">▣</button></div>`;
+}
+function bindViewBar(){
+  $$('#list .lvbar [data-lv]').forEach(b=>b.onclick=e=>{e.stopPropagation();setLibView(b.dataset.lv)});
+  const L=$('#list'); if(!L)return;
+  const v=libView();
+  if(v==='grid'||v==='gridlg') L.setAttribute('data-lv',v); else L.removeAttribute('data-lv');
+}
 function trackRow(t,hd){
   const cur=qi>=0&&queue[qi]===t.id;
   return `<div class="row ${cur?'cur':''}" data-id="${t.id}"><div class="th" ${thumb(t)}>${t.cover||cur?'':BRAND(30)}${cur?`<span class="eqm ${audio.paused?'':'pl'}"><i></i><i></i><i></i><i></i><i></i></span>`:''}</div>
@@ -1166,7 +1203,7 @@ function render(){
   let html='',ids=[];
   const match=t=>!q||(t.title+' '+t.artist+' '+t.album).toLowerCase().includes(q);
   const showTracks=(arr,back,extra,hd)=>{arr=hd?arr:sortArr(arr);ids=arr.map(t=>t.id);
-    html=(back?`<div class="back-row" id="bk">→ بازگشت به کتابخانه</div>`:'')+(extra||'')+sortBar()+(arr.length?arr.map(t=>trackRow(t,hd)).join(''):'<div class="empty">چیزی پیدا نشد</div>')};
+    html=(back?`<div class="back-row" id="bk">→ بازگشت به کتابخانه</div>`:'')+(extra||'')+viewBar()+sortBar()+(arr.length?arr.map(t=>trackRow(t,hd)).join(''):'<div class="empty">چیزی پیدا نشد</div>')};
 
   // ===== Root Library Categories (Poweramp style) =====
   if(view==='library' && libRoot && !searchOn){
@@ -1215,11 +1252,11 @@ function render(){
   else{
     const f=tab==='albums'?'album':tab==='artists'?'artist':'folder',g={};
     V().filter(match).forEach(t=>(g[t[f]]=g[t[f]]||[]).push(t));
-    html=`<div class="back-row" id="bk">→ بازگشت به کتابخانه</div>`+(NATIVE&&tab==='folders'?`<div class="back-row" id="fPick">📂 انتخاب پوشه‌هایی که اسکن می‌شن</div>`:'')+Object.keys(g).sort().map(k=>{const c=g[k].find(x=>x.cover)||g[k][0];
+    html=`<div class="back-row" id="bk">→ بازگشت به کتابخانه</div>`+(NATIVE&&tab==='folders'?`<div class="back-row" id="fPick">📂 انتخاب پوشه‌هایی که اسکن می‌شن</div>`:'')+viewBar()+Object.keys(g).sort().map(k=>{const c=g[k].find(x=>x.cover)||g[k][0];
       return `<div class="row" data-g="${esc(k)}" data-f="${f}"><div class="th" ${thumb(c)}>${c.cover?'':(tab==='folders'?I.folder:tab==='artists'?I.person:I.disc)}</div>
       <div class="mt"><b>${esc(f==='folder'?lastSeg(k):k)}</b><small>${g[k].length} آهنگ${f==='folder'&&k.indexOf('/')>-1?' · '+esc(k):''}</small></div></div>`}).join('');
   }
-  L.innerHTML=html+FT;dragInit();
+  L.innerHTML=html+FT;bindViewBar();dragInit();
   {const fp=$('#fPick');if(fp)fp.onclick=openFold}
   const bk=$('#bk');if(bk)bk.onclick=()=>{filter=null;libRoot=true;render()};
   const sb=$('#sortBtn');if(sb)sb.onclick=openSort;
@@ -1984,7 +2021,7 @@ const PALS=[
 ].map(([k,n,th,v])=>[k,n,th,[v[0],v[2],v[5],v[6]],v,th==='light'?'l':(v[0]==='#000000'?'k':'d')]);
 const PALG={d:'تیره',k:'سیاه کامل (مناسب OLED)',l:'روشن'};
 (function(){const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const A=hx(a),B=hx(b);return '#'+A.map((c,i)=>Math.round(c*(1-p)+B[i]*p).toString(16).padStart(2,'0')).join('')};
-const css=PALS.map(([k,n,th,c,v])=>{const L=th==='light',P='body[data-pal='+k+']'+(L?'[data-theme=light]':''),t=hx(v[3]);return P+'{--bg:'+v[0]+';--bg2:'+v[1]+';--card:'+mix(v[1],v[3],L?.06:.09)+';--tx:'+v[3]+';--mut:'+v[4]+';--accent:'+v[5]+';--accent2:'+v[6]+(L?';--accP:'+v[5]+';--onaccP:#ffffff':'')+'}\n'+'body[data-pal='+k+'] .mchips button{background:'+mix(v[1],v[3],.11)+';border:1px solid rgba('+t.join(',')+',.16)}'+(L?'\n'+P+' .sheet,'+P+' #setPage,'+P+' #eqPage{background:'+v[1]+'}\n'+P+' #nav,'+P+' #mini{background:'+v[1]+'ee}':'')}).join('\n')+'\n@supports not (color:color-mix(in srgb,red,blue)){body{--popsel:rgba(255,149,0,.14)}}';const st=document.createElement('style');st.id='palCss';st.textContent=css;document.head.appendChild(st)})();
+const css=PALS.map(([k,n,th,c,v])=>{const L=th==='light',P='body[data-pal='+k+']'+(L?'[data-theme=light]':''),t=hx(v[3]);return P+'{--bg:'+v[0]+';--bg2:'+v[1]+';--card:'+mix(v[1],v[3],L?.06:.09)+';--tx:'+v[3]+';--mut:'+v[4]+';--accent:'+v[5]+';--accent2:'+v[6]+(L?';--accP:'+v[5]+';--onaccP:#ffffff':'')+'}\n'+'body[data-pal='+k+'] .mchips button{background:'+mix(v[1],v[3],L?.24:.11)+';border:1px solid rgba('+t.join(',')+',.28);color:var(--tx);opacity:'+(L?'.95':'.68')+'}'+(L?'\n'+P+' .sheet,'+P+' #setPage,'+P+' #eqPage{background:'+v[1]+'}\n'+P+' #nav,'+P+' #mini{background:'+v[1]+'ee}':'')}).join('\n')+'\n@supports not (color:color-mix(in srgb,red,blue)){body{--popsel:rgba(255,149,0,.14)}}';const st=document.createElement('style');st.id='palCss';st.textContent=css;document.head.appendChild(st)})();
 const ACCENTS=['#ff9500','#ff453a','#ff4d8d','#b583ff','#4da3ff','#2fd9e6','#34d17a','#f2f2f5','#D28B96','#C1A094','#A6A078','#98A9C4','#AAA2B3'];
 function fixOn(){const v=getComputedStyle(document.body).getPropertyValue('--accent').trim();let r=255,g=255,b=255;
   if(v[0]==='#'){const h=v.length===4?v.replace(/./g,(c,i)=>i?c+c:c):v;r=parseInt(h.slice(1,3),16);g=parseInt(h.slice(3,5),16);b=parseInt(h.slice(5,7),16)}
@@ -2679,6 +2716,11 @@ function drawRecent(){
   }catch(e){}},250);
 })();
 const CHANGELOG=[
+ ['۷.۹.۱۱',[
+  'سه حالت نمایش در کتابخانه: لیست، شبکه کوچک و شبکه بزرگ — دکمه‌ها بالای لیست در همه بخش‌های کتابخانه',
+  'اصلاح کم‌رنگ بودن دکمه‌های منو در پالت‌های روشن',
+  'بهبود پخش در پس‌زمینه: با حذف اپ از recent apps در حال پخش، سرویس زنده می‌ماند و رفتار دکمه بستن اعلان نرم‌تر شد'
+ ]],
  ['۷.۹.۱۰',[
   'پالت‌ها به ۸ تا محدود شدن: چهار تیره (کهربا، ماسه، نیمه‌شب طلایی، یاقوت آبی)، دو سیاه کامل (نارنجی، بنفش) و دو روشن (عاجی، کهربایی)',
   'سازگاری با اندرویدهای قدیمی‌تر بهتر شد: رنگ کارت‌ها و دکمه‌های پالت دیگه به قابلیت جدید وب‌ویو وابسته نیست'
@@ -2816,7 +2858,7 @@ var q=0;new MutationObserver(function(){clearTimeout(q);q=setTimeout(lab,300)}).
       else if(e.a==='free'){window.__busy=0;if(window.__fp){window.__fp=0;audio.play().catch(function(){})}}
       else if(e.a==='fgain'){if(window.__fp){window.__fp=0;audio.play().catch(function(){})}}
       else if(e.a==='floss'){window.__fp=0;if(!audio.paused)audio.pause('focus')}
-      else if(e.a==='close'){window.__fp=0;audio.pause('user');try{N.stop()}catch(x){}}
+      else if(e.a==='close'){window.__fp=0;audio.pause('user');try{N.update({pos:Math.round((audio.currentTime||0)*1000),dur:Math.round((isFinite(audio.duration)?audio.duration:0)*1000),fav:false,title:(T[queue[qi]]||{}).title||'',artist:(T[queue[qi]]||{}).artist||'',playing:false,cover:'',showCover:settings.nCover!==false,btns:settings.nBtns!==false,dismiss:true,lock:settings.lkMode||'full'})}catch(x){try{N.stop()}catch(y){}}}
       else if(e.a==='next')next(false);
       else if(e.a==='prev')prev();
       else if(e.a==='seek'&&e.pos>=0&&audio.duration)audio.currentTime=Math.min(audio.duration,e.pos/1000);
